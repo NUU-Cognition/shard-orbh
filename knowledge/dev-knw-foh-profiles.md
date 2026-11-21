@@ -93,9 +93,9 @@ The machine config (schema `orbh-machine-config/1`) is the read model of the pro
 
 ## The Live Profile Set (verify with `flint orbh profiles`)
 
-As observed on 2026-09-16, regenerated from live `flint orbh profiles` after `flint orbh profiles update` reported the shared layer already up to date. The Opus 5.5 row was added on 2026-09-27. The Haiku 5.5, Sonnet 5.5, GPT-6.1 Sol, and Grok 4.7 rows were added on 2026-10-08 from the shared `default.json`. On 2026-11-10, the Fable 5.2, GPT-6.1 Terra, and GPT-6 Luna rows were added, and the Opus 4.8, Opus 5, Sonnet 5, Fable 5, and GPT-5.6 rows were removed. The code pattern is `<model-family><effort>`: `f52` = Fable 5.2, `f51` = Fable 5.1, `o55` = Opus 5.5, `s55` = Sonnet 5.5, `h55` = Haiku 5.5, `a6` = GPT-6 Astra, `s61` = GPT-6.1 Sol, `t61` = GPT-6.1 Terra, `l6` = GPT-6 Luna, `g47`/`g46`/`g45` = Grok 4.7/4.6/4.5. Effort suffixes are `l` (low), `m` (medium), `h` (high), `xh` (xhigh), `mx` (max), `u` (ultra — Terra only), `uc` (ultracode — Claude Code multi-agent mode at xhigh).
+As observed on 2026-09-16, regenerated from live `flint orbh profiles` after `flint orbh profiles update` reported the shared layer already up to date. The Opus 5.5 row was added on 2026-09-27. The Haiku 5.5, Sonnet 5.5, GPT-6.1 Sol, and Grok 4.7 rows were added on 2026-10-08 from the shared `default.json`. On 2026-11-10, the Fable 5.2, GPT-6.1 Terra, and GPT-6 Luna rows were added, and the Opus 4.8, Opus 5, Sonnet 5, Fable 5, and GPT-5.6 rows were removed. On 2026-11-21 (NUU Orbh Task 775), the `agy` runtime and the GPT-6.2 Astra and Sol rows were added to the shared layer (commit `f0afddc` of `NUU-Cognition/orbh-profiles`). The code pattern is `<model-family><effort>`: `f52` = Fable 5.2, `f51` = Fable 5.1, `o55` = Opus 5.5, `s55` = Sonnet 5.5, `h55` = Haiku 5.5, `a62` = GPT-6.2 Astra, `a6` = GPT-6 Astra, `s62` = GPT-6.2 Sol, `s61` = GPT-6.1 Sol, `t61` = GPT-6.1 Terra, `l6` = GPT-6 Luna, `g47`/`g46`/`g45` = Grok 4.7/4.6/4.5. The `agy` codes are in § `agy`. Effort suffixes are `l` (low), `m` (medium), `h` (high), `xh` (xhigh), `mx` (max), `u` (ultra — Terra only), `uc` (ultracode — Claude Code multi-agent mode at xhigh).
 
-Runtime availability on this machine (`flint orbh runtimes`, 2026-09-27): `claude`, `codex`, `cursor`, `grok`, `opencode` are installed. `agy`, `droid`, `kimi`, `muse` are registered names but are **not installed**. `agy`, `cursor`, `droid`, `kimi`, and `muse` have **no profiles** in the shared layer — do not target them with a profile.
+Runtime availability on this machine (`flint orbh runtimes`, 2026-11-21): `agy`, `claude`, `codex`, `cursor`, `grok`, `hermes`, `kimi`, `muse`, `opencode`, and `thin` are installed. `droid` is a registered name but is **not installed**. `cursor`, `droid`, `hermes`, `kimi`, and `muse` have **no profiles** in the shared layer — do not target them with a profile.
 
 ### `claude`
 
@@ -113,7 +113,9 @@ The `*uc` profiles pass `--settings {"ultracode":true}` in addition to `--effort
 
 | Code | Model | Effort | Notes |
 |------|-------|--------|-------|
-| `a6mx` / `a6xh` / `a6h` / `a6m` / `a6l` | GPT-6 Astra (`gpt-6-astra`) | max / xhigh / high / medium / low | Most capable Codex model; no `ultra` profile. `codex/a6h` is the fallback of the shipped default target list |
+| `a62mx` / `a62xh` / `a62h` / `a62m` / `a62l` | GPT-6.2 Astra (`gpt-6.2-astra`) | max / xhigh / high / medium / low | Newest Astra, the most capable Codex model; no `ultra` profile |
+| `s62mx` / `s62xh` / `s62h` / `s62m` / `s62l` | GPT-6.2 Sol (`gpt-6.2-sol`) | max / xhigh / high / medium / low | Mid-tier, Astra-class model of GPT-6.2; no `ultra` profile |
+| `a6mx` / `a6xh` / `a6h` / `a6m` / `a6l` | GPT-6 Astra (`gpt-6-astra`) | max / xhigh / high / medium / low | Previous Astra; no `ultra` profile. `codex/a6h` is the fallback of the shipped default target list |
 | `s61mx` / `s61xh` / `s61h` / `s61m` / `s61l` | GPT-6.1 Sol (`gpt-6.1-sol`) | max / xhigh / high / medium / low | Mid-tier, Astra-class model of GPT-6.1; no `ultra` profile |
 | `t61u` / `t61mx` / `t61xh` / `t61h` / `t61m` / `t61l` | GPT-6.1 Terra (`gpt-6.1-terra`) | ultra / max / xhigh / high / medium / low | Balanced everyday workhorse, lower cost than Sol. The only Codex model with an `ultra` profile. Needs Codex CLI 0.159.0 or later |
 | `l6mx` / `l6xh` / `l6h` / `l6m` / `l6l` | GPT-6 Luna (`gpt-6-luna`) | max / xhigh / high / medium / low | Fast/affordable; no `ultra` profile |
@@ -121,7 +123,7 @@ The `*uc` profiles pass `--settings {"ultracode":true}` in addition to `--effort
 ### `gemini`
 
 > [!warning] Profiles exist, the runtime does not
-> `gemini` profiles are still in the registry, but `gemini` is **not** a registered runtime — `flint orbh runtimes` lists `agy, claude, codex, cursor, droid, grok, kimi, muse, opencode` only, and `launch --help`'s target list omits it. There is no working path to Gemini models on this machine today (the `agy` runtime that used to carry them is not installed). Do not recommend `gemini/*`.
+> `gemini` profiles are still in the registry, but `gemini` is **not** a registered runtime — `flint orbh runtimes` does not list it, and `launch --help`'s target list omits it. Do not recommend `gemini/*`. The Gemini models run through the `agy` runtime (§ `agy`).
 
 | Code | Model | Notes |
 |------|-------|-------|
@@ -144,11 +146,29 @@ The `*uc` profiles pass `--settings {"ultracode":true}` in addition to `--effort
 | `fireworks-kimi` | Kimi K2.5 Turbo | Routed through the Fireworks provider (`fireworks-ai/.../routers/kimi-k2p5-turbo`) |
 | `fireworks-minimax` | Minimax 2.7 | Routed through the Fireworks provider (`fireworks-ai/.../models/minimax-m2p7`) |
 
-These are the only non-Claude, non-OpenAI, non-Grok models reachable on this machine. The earlier `opencode/solxh`, `opencode/solh`, `opencode/k3`, and `opencode/dsfmx` profiles are gone from the shared layer.
+The earlier `opencode/solxh`, `opencode/solh`, `opencode/k3`, and `opencode/dsfmx` profiles are gone from the shared layer.
+
+### `agy`
+
+The Antigravity CLI (`agy` 1.5.13). Each profile passes `--model <id>` with an exact id of `agy models`; most ids end with a reasoning level. The list on 2026-11-21 had 23 ids, and each one has a profile. A profile with a model id that has no level and an `effort` passes `--effort` too (`model: "gemini-3.8-flash"` with `effort: "low"` runs `gemini-3.8-flash-low`); agy refuses a model id with a level and a different `--effort`, so Orbh then sends no `--effort` and prints a warning.
+
+| Code | Model | Effort | Notes |
+|------|-------|--------|-------|
+| `n4xh` / `n4h` / `n4m` / `n4l` | Gemini 4 Neon (`gemini-4-neon-<level>`) | xhigh / high / medium / low | Newest Gemini of agy (agy 1.5.12 and later) |
+| `h4xh` / `h4h` / `h4m` / `h4l` | Gemini 4 Hydrogen (`gemini-4-hydrogen-<level>`) | xhigh / high / medium / low | |
+| `a4h` / `a4m` / `a4l` | Gemini 4 Argon (`gemini-4-argon-<level>`) | high / medium / low | |
+| `orn` | Orchestrator Neon (`gemini-pro-orchestrator-neon`) | — | The orchestrator model of Antigravity on Neon |
+| `ora` | Orchestrator Argon (`gemini-pro-orchestrator-g1-pro`) | — | The orchestrator model of Antigravity on Argon |
+| `f38h` / `f38m` / `f38l` | Gemini 3.8 Flash (`gemini-3.8-flash-<level>`) | high / medium / low | Fast and cheap |
+| `o55h` / `o55m` / `o55l` | Claude Opus 5.5 through agy (`claude-opus-5-5-<level>`) | high / medium / low | Prefer `claude/o55*` for Claude work |
+| `s55h` / `s55m` / `s55l` | Claude Sonnet 5.5 through agy (`claude-sonnet-5-5-<level>`) | high / medium / low | Prefer `claude/s55*` for Claude work |
+| `oss120` | GPT-OSS 120B (`gpt-oss-120b-medium`) | medium | Open-weight model; 131k context |
+
+An agy session reports its context occupancy (the Page `CONTEXT` line) from the token counts of its transcript, and works with `flint orbh ensure` (Task 775). `flint orbh auth ccusage` shows the agy usage in the rows of the agent Antigravity: ccusage reads agy itself. The former local codes (`agy/f36h`, `agy/p31h`, `agy/o46t`, `agy/s46`, …) named models that agy no longer lists, and no longer resolve.
 
 ### Runtimes without profiles
 
-`agy` (Antigravity CLI), `kimi` (Kimi Code CLI), `droid`, `cursor` (Cursor Agent CLI, command `cursor-agent`), and `muse` (command `muse`) are registered runtime names — they appear in every target list — but the shared layer defines no profiles for them, except `muse/default` and `muse/small-default`. `flint orbh runtimes` shows `cursor` installed and the other four unavailable on this machine. A bare `cursor` target launches with no profile args. Their former profile codes (`agy/f36h`, `agy/p31h`, `agy/o46t`, `kimi/k3`, `kimi/k3mx`, …) no longer resolve.
+`kimi` (Kimi Code CLI), `droid`, `cursor` (Cursor Agent CLI, command `cursor-agent`), `hermes`, and `muse` (command `muse`) are registered runtime names — they appear in every target list — but the shared layer defines no profiles for them, except `muse/default` and `muse/small-default`. `flint orbh runtimes` shows each of them installed on this machine except `droid`. A bare `cursor` target launches with no profile args. Their former profile codes (`kimi/k3`, `kimi/k3mx`, …) no longer resolve.
 
 ## Choosing a Profile
 
