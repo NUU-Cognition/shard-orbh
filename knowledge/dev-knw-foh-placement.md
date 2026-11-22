@@ -80,6 +80,7 @@ The views mark a derived placement: `from the old records` (`peek`, `kin`) and `
 - **Out of `sub`:** the mode becomes `headless` (when it was `subagent`), and the prompt flavor becomes `peer`. An interactive session stays interactive.
 - **The stored ancestry** (`orbhAncestry`: `rootSessionId` and `depth`) is written again for the session and for each subsession under it. Into `sub` of M: the root of M, and the depth of M plus 1. Out of `sub`: the session is its own root, at the depth 0. The result counts these sessions in `ancestryUpdated`.
 - **The origin is kept at the first write.** At the first placement write of a session (no stored placement and no history), a session with no `kinOrigin` gets its derived origin as a stored origin. At a later write, Orbh derives nothing, because `parentSessionId` can then be the mark of an adopt.
+- **A write that stopped is completed.** The writer stores a step mark (`metadata.placementPending`) with the placement record, and it clears the mark after the last step. When a write stops between its steps, the next placement request for that session completes the old write first, after the authority check of that request. A second run of the same request then changes nothing.
 - The fleet stamp does not change. The kinship records do not change after the first write.
 
 ### The Tree Parent and the Siblings
@@ -408,7 +409,7 @@ flint orbh wisp leave [--session <id>] [--reason "<why>"] [--json]
 ## The Placement Notices
 
 - **Each placement write gives notices.** The moved session gets one (`You are now sub of e8b27c78 (via adopt, by session e8b27c78 (Peer P)). Before: sibling of f656bb19.`). The new manager gets one (`dbff64ce (Free F) is now your subsession (via adopt, by a person).`). The old manager gets one (`… is no longer a session that you manage: it is now free …`).
-- **A session that leaves a `sub` placement:** the old manager gets a message from `orbh:placement` in place of the notice, because a manager that waits for that result must wake: `PLACEMENT NOTICE: 8efdfbd6 (Sub S) is no longer your subsession (sibling of f656bb19, by a person). It owes no result to you.`
+- **A session that leaves a `sub` placement:** the old manager gets a message from `orbh:placement` in place of the notice, because a manager that waits for that result must wake: `PLACEMENT NOTICE: 8efdfbd6 (Sub S) is no longer your subsession (sibling of f656bb19, by a person). It owes no result to you.` In a consume or a give, the old manager is the source that the consumer consumes: it gets a notice, not a message, so the transfer does not wake it.
 - **The record** is in the slice `core:placement-notices` of the session: `{ id, event, about, aboutLabel, text, at, delivered }`. `event` is `placed`, `gained`, or `lost`.
 - **A notice never wakes a session.** It is not a message. The Page shows each notice one time on a `PLACE  ✉` line and marks it delivered ([[dev-knw-foh-page]] § The PLACE Line and the MANAGED Block). With managed delivery, the manager sends a Page to a working session that has an undelivered placement notice, as for a party notice.
 
