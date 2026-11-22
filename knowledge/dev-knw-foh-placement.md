@@ -264,12 +264,12 @@ A collector of the old manager that waits for the session ends with the outcome 
 
 ```
 ● 24d1c809 · placed
-Session 24d1c809 is no longer your subsession: it is now sibling of 7f872991. It owes no result to you. Do not wait for it again.
+Session 24d1c809 is no longer your subsession: it is now sibling of 7f872991. It owes no result to you. Do not wait for it again. Next: flint orbh message send 24d1c809-… "<text>"
 ```
 
 - `placed` discharges the obligation of the collector, because the writer cleared or moved the obligation already (`adopted` and `pending` do not discharge it). `wait` exits 1, as for `adopted`. Do not wait for that session again.
 - Orbh reads `placed` from the stored placement and the history of the child: the history has a `sub` placement under the collector, and the placement now is a different one. Thus a `wait` on a peer with a sibling placement does not end at once.
-- A `request` with no `-q` shows no placement text for `placed`.
+- A `request` with no `-q` shows the result box `Request placed` with the new placement and the next command. A dispatcher that collects over the HTTP route of the Flint server also settles as `placed`.
 
 ## The Hand Verbs
 
