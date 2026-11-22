@@ -27,6 +27,7 @@ The live CLI has this verb only after a deploy of the placement build. Run `flin
 1. **Make the offer.** Run `flint orbh give <target>`. The output records the offer and prints the consume handoff contract (`purpose: consume`) with a fixed path: `<your spool>/scratch/consume-handoff-<target id>.md`.
 2. **Write the handoff** to that path with your own tools. List each open obligation in OPEN OBLIGATIONS with the command that collects it, and each file in FILES.
 3. **End the turn.** Run `flint orbh give handoff`. This verb ends the turn: it checks the handoff, stores its path in the offer, sends the target the offer message, and ends the turn as awaiting. When it refuses (`handoff-invalid`), your turn stays alive: fix the handoff and run it again. Do not do work after it.
+   - `give handoff` ends the turn with a result: `give handoff written: <path> · offered to <target id>`. When the source is a subsession, that result goes to its manager, as each turn result does. The obligations stay with the source until the target consumes it.
 
 ## B. A Person or a Manager Gives a Source
 

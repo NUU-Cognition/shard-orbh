@@ -16,7 +16,7 @@ Run `flint shard start orbh` if you haven't already.
 
 This session (the consumer) continues the work of N sessions in one session. Each source writes a handoff, its obligations move to the consumer, and it ends with the reason `consumed`. Use it when the sources have open work or a live state. The full mechanics are in [[dev-knw-foh-identity]] § Consume. The records are in [[dev-knw-foh-kinship]] § Consume. The moved placements and the accept of a give are in [[dev-knw-foh-placement]] § The Changes of Consume.
 
-**The accept of a give is this workflow.** When a source offers its work to this session (a `GIVE OFFER` message from `orbh:give`), this session accepts with a consume of that source. To decline, run `flint orbh give decline <source> "<reason>"` and do not run this workflow ([[dev-sk-foh-give_session]]).
+**The accept of a give is this workflow.** The live CLI has `give` only after a deploy of the placement build: run `flint orbh give --help` first. When a source offers its work to this session (a `GIVE OFFER` message from `orbh:give`), this session accepts with a consume of that source. To decline, run `flint orbh give decline <source> "<reason>"` and do not run this workflow ([[dev-sk-foh-give_session]]).
 
 > [!headless]
 > In a headless or subagent Orbh session, no person is at the terminal. Do each stage, and follow the `> [!headless]` callout in it.
@@ -83,6 +83,7 @@ This session (the consumer) continues the work of N sessions in one session. Eac
 Do each item that the report lists:
 
 - **Dispatch collectors:** collect each moved child with `flint orbh wait <id>`. The child is a subsession of this session now (`flint orbh placement <id>` shows `sub of <this session>`, `via consume` or `via give`), so its result wakes this session. When the report says that the place of a child did not change, its result does not wake this session: collect it with `flint orbh wait <id>` anyway.
+- **A subsession with no open obligation:** a dispatch child that has no record of a dispatch obligation on a source does not move. It stays a subsession of the consumed source. Its manager is closed, so this session can adopt it with `flint orbh adopt <id>` when the work needs it.
 - **Managed sessions:** each managed session of a source is a managed session of this session now. The `MANAGED` block of your Page lists them. Coordinate with them by message. A sibling placement to a source stays as it is.
 - **Inbox requests to a source:** answer each copied request with `flint orbh message respond <requestId> "<answer>"`.
 - **Requests that a source sent:** the answer goes to the inbox of the source. Read it there when you need it.

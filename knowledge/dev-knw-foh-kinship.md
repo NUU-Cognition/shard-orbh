@@ -25,7 +25,7 @@ The design is in NUU Orbh Notepad 109 (# 1 to # 5) and its build contract, "Kins
 
 A simple test: a fact of kinship is true for all time. A fact of placement or of membership is true for a period. A fact of identity is true now.
 
-**Kinship is the origin, and placement is the standing now.** A dispatch child starts as a subsession of the session that dispatched it. A place verb can later make it a sibling, a managed session, or a free session, or put it under a different manager. Its `kinOrigin` does not change: the session that dispatched it stays its kinship parent.
+**Kinship is the origin, and placement is the standing now.** A dispatch child starts as a subsession of the session that dispatched it. A place verb can later make it a sibling, a managed session, or a free session, or put it under a different manager. Its `kinOrigin` does not change: the session that dispatched it stays its kinship parent. The views of kinship follow the origin: for a session that a placement write changed, the `dispatch` edge and the child counts come from its stored origin, not from `parentSessionId`. Thus an adopt adds no kinship edge, and a promote removes none.
 
 ## The Nodes
 
@@ -217,6 +217,7 @@ Each block gives when to use the rite, the command, what Orbh records, and one e
 
 - **When:** a session that exists continues the purpose of a different wisp, or its work moves away from the purpose of its wisp.
 - **Command:** `flint orbh wisp join <wisp> [--session <id>]` and `flint orbh wisp leave [--session <id>] [--reason "<why>"]`.
+- **Not deployed yet.** The live CLI has these verbs only after a deploy of the placement build. Run `flint orbh wisp --help` first. Do not run `wisp leave` on a real store before each process runs the new build ([[dev-knw-foh-placement]] § Wisp Join and Wisp Leave).
 - **Records:** `wisp.joined` with `via: 'join'`, or `wisp.left`, on the wisp spool, and the wisp keys of the session. These are identity. They write no kinship record: the session keeps its origin, and the wisp gets no parent side. A session is in one wisp at a time.
 - The skills: [[dev-sk-foh-join_wisp]] and [[dev-sk-foh-leave_wisp]].
 
@@ -281,7 +282,7 @@ flint orbh kin [<ref>] [--depth <n>] [--up | --down] [--json]
 - **The sections:** IDENTITY (the node, the wisp that it acts as, its origin, its counts, and its consume), PLACEMENT (for a session: the placement now, the last 5 entries of its history, and the sessions under it), KINSHIP (the ancestry up and the descent down as trees, each edge with its kind, then the siblings), and MEMBERSHIP (the fleet with the role of the node, and each party with its count of members and the role of the node).
 - **`--depth <n>`** sets how many steps the walk takes: 1 to 5, the default is 2. `--up` prints only the ancestry, and `--down` prints only the descent. Both together refuse: `Give --up or --down, not both.` When the walk stops at the depth and more relations exist, `kin` prints the next command, for example `flint orbh kin <id> --depth 3`.
 - **`--json`** gives `{ root, depth, graph, summary, siblings, wisp?, party? }`. `summary` is null except for a session root. `siblings` is the sibling list from the store, or null. A wisp root adds `wisp`, and a party root adds `party`.
-- **It reads the store directly.** It needs no server, and it writes nothing. The counts and the siblings come from the records of the whole store, with the discarded sessions, by the K0 rule of the summary. The graph of the trees leaves out the discarded sessions. The KINSHIP trees draw no placement edge. `kin --json` asks the graph for the placement edges (`managed`, `beside`, `share`).
+- **It reads the store directly.** It needs no server, and it writes nothing. The counts and the siblings come from the records of the whole store, with the discarded sessions, by the K0 rule of the summary. The graph of the trees leaves out the discarded sessions. The KINSHIP trees draw no placement edge. For a session that a placement write changed, the `dispatch` edge and the child counts come from its stored origin (a `spawn`/`child` origin whose first placement was `sub` of that parent), not from `parentSessionId`. An adopted session is no kinship child of its adopter, and a promoted dispatch child keeps its `dispatch` edge. `kin --json` asks the graph for the placement edges (`managed`, `beside`, `share`).
 
 ```
 $ flint orbh kin 9010418b

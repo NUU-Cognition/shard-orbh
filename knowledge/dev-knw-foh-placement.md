@@ -132,7 +132,7 @@ Each refusal changes nothing. A refusal prints `refused: session <id> · <code>:
 | `depth-cap`, `fan-out-cap` | A `sub` placement that passes the depth cap (5) or the fan-out cap (16) of a dispatch tree |
 | `claimed` | The session has a live consume claim of a different consumer |
 | `is-a-sub` | `manage` or `release` of a subsession. Next: `promote <id> --managed` or `promote <id> --free` |
-| `not-a-sub` | `promote` of a session that is not a subsession. Next: `flint orbh placement <id>` |
+| `not-a-sub` | `promote` of a session that is not a subsession. Next: `flint orbh release <id>` (a managed or a sibling session), or `flint orbh placement <id>` (a free session) |
 | `not-authorized`, `has-manager` | The actor cannot do this move (the table above) |
 | `changed` | The placement changed between the read of the verb and the lock. `promote` and `move` pass the placement that they read (`expect`). Next: `flint orbh placement <id>`, then run the verb again. |
 | `adopt-needs-manager`, `manage-needs-manager` | A person ran `adopt` or `manage` with no `--session <manager>`. Next: `flint orbh adopt <id> --session <manager>` |
@@ -151,7 +151,7 @@ flint orbh placement [<session>] [--complete] [--json]
 ```
 
 - **The output** has one line for each session (the old and the new placement), then one line with the outcome of the obligation and the next command.
-- **`--json`** gives `{ ok, results, refusals, unchanged }`. Each item of `results` is `{ sessionId, from, to, obligation, ancestryUpdated }`. `from` and `to` are null for free. `obligation` is `none`, `moved`, `cleared`, or `created`. Each item of `refusals` is `{ sessionId, code, message, next? }`. A refusal of the whole command (for example `adopt-needs-manager`) has `sessionId: null`. Each item of `unchanged` is `{ sessionId, message }`. The command exits 1 when it has a refusal.
+- **`--json`** gives `{ ok, results, refusals, unchanged, completed }`. `completed` is always there: it is a list of the stopped writes that the verb completed first, and it can be empty. Each item of `results` is `{ sessionId, from, to, obligation, obligationHolder?, ancestryUpdated }`. `obligationHolder` is there when the writer cleared or moved an obligation. `from` and `to` are null for free. `obligation` is `none`, `moved`, `cleared`, or `created`. Each item of `refusals` is `{ sessionId, code, message, next? }`. A refusal of the whole command (for example `adopt-needs-manager`) has `sessionId: null`. Each item of `unchanged` is `{ sessionId, message }`. The command exits 1 when it has a refusal.
 - **Each verb also takes `--orb-root <dir>`**, as each Orbh verb does.
 
 ### Promote
@@ -186,6 +186,7 @@ flint orbh placement [<session>] [--complete] [--json]
   obligation: created on f656bb19 · next: flint orbh wait dbff64ce
   $ flint orbh adopt dbff64ce-…
   refused: adopt-needs-manager: Give --session <manager>. To take back a harness whose process manager died: flint orbh reclaim <id>.
+    Next: flint orbh adopt dbff64ce-… --session <manager>
   ```
 
 - An interactive session refuses with `interactive`, and an orb agent with `orb-agent`: use `manage`.
@@ -220,7 +221,14 @@ flint orbh placement [<session>] [--complete] [--json]
   obligation: none · next: flint orbh message send c126bcf9 "<text>"
   ```
 
-- A subsession refuses with `is-a-sub`: run `flint orbh promote <id> --free`. This also applies to `release --self` of a subsession.
+- **A subsession refuses.** For its manager or a person, the code is `is-a-sub`, with `Next: flint orbh promote <id> --free`.
+- **`release --self` of a subsession refuses with `not-authorized`.** A subsession cannot change its own placement, also not with `promote`. Ask its manager or a person to promote it:
+
+  ```
+  $ ORBH_SESSION_ID=3ed17a45-… flint orbh release --self
+  refused: session 3ed17a45 · not-authorized: Session 3ed17a45 cannot change its own subsession placement. Ask its manager 906997a5 or a person to promote it.
+    Next: flint orbh message send 906997a5-… "<text>"
+  ```
 - The skill: [[dev-sk-foh-release_session]].
 
 ### Move
@@ -269,7 +277,7 @@ The obligation line names the session that held the record: `obligation: cleared
 
 | Move | What happens to the obligation |
 |---|---|
-| `sub` of M1 to `sub` of M2 | It moves from the holder to M2 with the same anchor (`moved`). When the holder has none, M2 gets a new one (`created`). |
+| `sub` of M1 to `sub` of M2 | M2 gets the obligation with the anchor of the holder. When the holder has no record, M2 gets a new one. The line says `moved from <holder> to <M2>` in both cases. |
 | Out of `sub` | Orbh clears it on the holder, with the claims and the child watch (`cleared`) |
 | Into `sub` from a different relation | The manager gets a new one (`created`) |
 | Each other move | `none` |
@@ -362,7 +370,13 @@ flint orbh give status [<session>] [--json]
 3. **A sibling placement to a source stays as it is.**
 4. **The party memberships of a source do not move.** The report has one note for each party: `party <handle> (<name>): the source stays a member; a party membership does not move. To take part, run flint orbh party join <handle>`.
 5. **A discarded source refuses** (`discarded`). The check reads the mark `orbhLifecycle.discardedAt` of today, and the two old forms.
-6. **The accept of a give.** A source with an open offer is consumed only by its target. A different consumer refuses with `offered-to`, with the name of the target. When the offer has a handoff that `give handoff` stored, the source does not run now, and no run of the source started after that handoff, the consume uses that handoff with no handoff turn. In each other case, the consume takes the normal path for the state of the source, and it prints one line that says why. Before the notice to a working source, the consume removes an old file at the handoff path, so an old handoff of a give is not taken as the answer. The consume removes the offer. `consumedInto` of the source gets `via: 'give'`, and the placements of its children and its managed sessions get `via give`. An offer whose target is closed, consumed, or not in the store is stale: it does not refuse a consume.
+6. **The accept of a give.** A source with an open offer is consumed only by its target. A different consumer refuses with `offered-to`, with the name of the target.
+   - **The handoff of the offer.** The consume uses it with no handoff turn only when three things are true: the offer has a handoff that `give handoff` stored, the source does not run now, and no run of the source started after that handoff.
+   - In each other case, the consume takes the normal path for the state of the source. It prints one line that says why.
+   - Before the notice to a working source, the consume removes an old file at the handoff path. Thus an old handoff of a give does not count as the answer to the notice.
+   - The consume removes the offer. `consumedInto` of the source gets `via: 'give'`. The placements of its children and of its managed sessions get `via give`.
+   - **A stale offer.** An offer whose target is closed, consumed, or not in the store is stale. It does not stop a consume by a different session.
+7. **A subsession with no open obligation stays.** A dispatch child of a source that has no record of a dispatch obligation on the source does not move. It stays a subsession of the consumed source: `placement: sub of 0d0cc7d8 (Source G) · from the old records`. Its manager is closed now, so a session can adopt it later: `flint orbh adopt <id>` then prints `obligation: moved from 0d0cc7d8 to b95f3200`.
 
 ```
 $ ORBH_SESSION_ID=2f2eb0de-… flint orbh consume 78990192-…
@@ -404,7 +418,14 @@ flint orbh wisp leave [--session <id>] [--reason "<why>"] [--json]
   sessions: 2
   ```
 
-- **An older build and `wisp.left`.** The live build (`8b87421ed6ae`) parses an unknown event type as no event, so it ignores `wisp.left`. It does not stop. Its fold keeps the session that left in `sessions`. A write to that wisp by an older build (a fork join, a kin link, a purpose, an end, or a consume) stamps that fold as the cache of the wisp. The new build stamps the cache with `foldRevision 2`, and it folds the log again when a cache has no revision or a lower one, so the new build still shows the correct members. An older build still shows the session that left, and an older `wisp gain` on that session can write the old wisp keys back. The wisp index of the Flint server reads each fold revision, so it can show the members of an older cache until the next stamp. Thus: **do not run `wisp leave` on a real store before each process runs the new build.** After the deploy, the first read of each wisp by the new build folds its log one time and stamps the cache again.
+- **An older build and `wisp.left`.**
+  - The live build (`8b87421ed6ae`) parses an unknown event type as no event. Thus it ignores `wisp.left`, and it does not stop.
+  - Its fold keeps the session that left in `sessions`.
+  - A write to that wisp by an older build (a fork join, a kin link, a purpose, an end, or a consume) stamps that fold as the cache of the wisp.
+  - The new build stamps the cache with `foldRevision 2`. It folds the log again when a cache has no revision or a lower one. Thus the new build still shows the correct members.
+  - An older build still shows the session that left. An older `wisp gain` on that session can write the old wisp keys back.
+  - The wisp index of the Flint server reads each fold revision. Thus it can show the members of an older cache until the next stamp.
+  - **The rule: do not run `wisp leave` on a real store before each process runs the new build.** After the deploy, the first read of each wisp by the new build folds its log one time and stamps the cache again.
 - The skills: [[dev-sk-foh-join_wisp]] and [[dev-sk-foh-leave_wisp]].
 
 ## The Rites That Write a Placement, and the Lanes
@@ -437,6 +458,19 @@ All views read the placement with one reader. Thus the tree, the Page, `kin`, `i
 - **The tree** (`flint orbh list`, `active`, the cockpit): a subsession and a managed session show under their manager. A sibling shows after the subtree of its session, at the same depth. In the tab Live, a root session with a `sibling` placement to a different root comes directly after the tree of that root (a ring of sibling placements keeps the ranked order). The rows of subsessions still collapse by `parentSessionId`. Each old session keeps its place.
 - **The Page:** the `PLACE` line (a derived placement says `from the old records`), the `PLACE  ⚠` line of a write that is not complete, the `MANAGED` block, and the `PLACE  ✉` lines, after the `KIN` line ([[dev-knw-foh-page]]). The `MANAGED` block shows only on a session that has a record of a possible manager, so it can miss a managed session. `flint orbh placement <manager>` is the full read.
 - **`flint orbh kin`:** the section `PLACEMENT` between `IDENTITY` and `KINSHIP`: the placement now, the last 5 entries of the history, and the sessions under the node (the count of subsessions, each managed session, each sibling). The KINSHIP trees draw no placement edge. The graph of `kin --json` has the placement edges.
+- **Kinship follows the origin, not the placement.** For a session that a placement write changed, the `dispatch` edge of the lineage graph and the child counts of `kin` come from its stored origin, not from `parentSessionId`. Thus an adopt adds no kinship edge, and a promote removes none. A session that no verb moved keeps the views of before. A lane with a stored placement shows as before (a `spawn` edge).
+
+  ```
+  $ flint orbh adopt 12b7a8fb-… --session 906997a5-…      # Free F, with no origin
+  $ flint orbh promote 4e2989a5-…                          # Child S, a dispatch child of M
+  $ flint orbh kin 906997a5-…
+    2 children · 0 siblings
+    under it: 2 subsessions · 0 managed · 1 sibling
+    ├─ dispatch → session 3ed17a45 · Sub A · working
+    └─ dispatch → session 4e2989a5 · Child S · working
+  ```
+
+  Free F is a subsession of M now, but it is no kinship child of M. Child S stands beside M now, and it keeps its `dispatch` edge from its origin.
 
   ```
   PLACEMENT

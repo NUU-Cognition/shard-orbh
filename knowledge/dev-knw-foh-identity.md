@@ -202,7 +202,7 @@ Each mechanic that makes a node also writes its origin record (`kinOrigin`). The
 
 ### Dispatch
 
-A subagent of `flint orbh request` or `job run --agent` gets only a prompt. It records `parentSessionId`, `rootSessionId`, and `depth`. A bare `flint orbh launch` makes a peer: it has no parent. See [[dev-knw-foh-coordination]]. A place verb can later move a subsession: `promote` makes it a peer, and `adopt` makes a peer a subsession of a manager ([[dev-knw-foh-placement]]).
+A subagent of `flint orbh request` or `job run --agent` gets only a prompt. It records `parentSessionId`, `rootSessionId`, and `depth`. A bare `flint orbh launch` makes a peer: it has no parent. See [[dev-knw-foh-coordination]]. A place verb can later move a subsession: `promote` makes it a peer, and `adopt` makes a peer a subsession of a manager ([[dev-knw-foh-placement]]). The kinship views keep the `dispatch` edge from the origin: a promoted child keeps it, and an adopted peer gets none.
 
 `flint orbh spawn session <target> "<prompt>"` (the relation `--child`, the default) is the same dispatch. It is always headless. `--sibling`, `--independent`, and `--as <wisp>` start a peer: it has no parent, and nobody collects its result. Each form writes its origin ([[dev-knw-foh-kinship]] § The Spawn Relations).
 
@@ -246,6 +246,7 @@ flint orbh birth "<topic>" [<target>] --from <id> [--from <id>…] [--attach] [-
 flint orbh share <target> "<topic>" [--session <source>] [--file <seed file>] [--account <name>] [--json]
 ```
 
+- The live CLI has `share` only after a deploy of the placement build. Run `flint orbh share --help` first.
 - A share sends the seed of a birth (`purpose: seed`, `for: <topic>`) from a source to a session that exists. No obligation moves: the source and the target continue.
 - With `--file`, Orbh checks the seed as the seed of a birth. With no `--file`, a source that is the caller and has an open run refuses with `seed-needed`: it writes the seed itself to the draft path that the refusal prints, then shares it with `--file`. For each other source, the seed turn of a birth runs on the source, with the distiller as the fallback (`writtenBy: reconstructed`).
 - The seed goes to `<target spool>/scratch/share-seed-<source id>-<UTC stamp>.md`. The target gets one message from `orbh:share`. The source records `relations.sharedTo`, and the target records `relations.sharedFrom`.
@@ -312,7 +313,12 @@ The current session (the consumer) consumes each source. A source is a session (
 - **A wisp as a source.** Orbh consumes each member session of the wisp that is not consumed yet. When each member is consumed, the wisp records `wisp.consumed`. The consume of one member alone leaves the wisp as it is, and the consumer does not join the wisp.
 - **The reconcile report** goes to `<consumer spool>/scratch/consume-report-<time>.md`, and the command prints it. Its sections: `## HANDOFFS`, `## OPEN ITEMS` (one list with no duplicates), `## CONFLICTS`, `## DECISIONS`, and `## UNCOMMITTED PATHS`. A conflict is one of: `same-file` (two sources changed one path and did not commit it), `decision` (two decisions that seem to contradict), or `waits-for` (a source waits for another source). Orbh does not resolve a conflict.
 - `--json` gives `{ consumer, consumed, skipped, sources, report, reportPath, wisps }`. `sources` has the status of each source: `consumed`, `skipped`, `failed`, or `refused`.
-- **The accept of a give.** A source with an open offer is consumed only by its target. When the offer has a handoff that `give handoff` stored, the source does not run now, and no run of the source started after that handoff, the consume uses that handoff with no handoff turn. In each other case, the consume takes the normal path for the state of the source. The consume removes the offer, `consumedInto` gets `via: 'give'`, and the placements of the moved sessions get `via give`. An offer to a closed, a consumed, or a missing target is stale, and it does not refuse a consume.
+- **The accept of a give.** A source with an open offer is consumed only by its target.
+  - The consume uses the handoff of the offer with no handoff turn only when three things are true: the offer has a handoff that `give handoff` stored, the source does not run now, and no run of the source started after that handoff.
+  - In each other case, the consume takes the normal path for the state of the source.
+  - The consume removes the offer. `consumedInto` gets `via: 'give'`. The placements of the moved sessions get `via give`.
+  - An offer to a closed, a consumed, or a missing target is stale. It does not stop a consume.
+- **A subsession with no open obligation stays.** A dispatch child that has no record of a dispatch obligation on the source does not move. It stays a subsession of the consumed source (`sub of <source> · from the old records`). Its manager is closed now, so a session can adopt it later with `flint orbh adopt <id>`.
 - The command exits 0 only when each source is consumed.
 
 **After a consume, the consumer:**
@@ -331,6 +337,7 @@ flint orbh give <target> [--session <source>] [--json]
 flint orbh give handoff | give cancel [--session <source>] | give decline <source> "<reason>" | give status [<session>]
 ```
 
+- The live CLI has `give` only after a deploy of the placement build. Run `flint orbh give --help` first.
 - A give is an offer of all the work of a source to one target: the reverse of a consume. The obligations move only when the target consumes the source. Until then, the source owns each obligation.
 - A source that gives itself writes its consume handoff (`purpose: consume`) to `<source spool>/scratch/consume-handoff-<target id>.md` and ends its turn with `flint orbh give handoff`. A person or a manager gives a source with `--session`: the consume of the target then asks the source for its handoff.
 - The target accepts with `flint orbh consume <source>`, or declines with `flint orbh give decline <source> "<reason>"`. The source, its manager, or a person can cancel.
@@ -483,7 +490,7 @@ The kinship types are in [[dev-knw-foh-kinship]] § The Origin Record.
   ```
 
 - A node key is `session:<id>`, `wisp:<id>`, `fleet:<handle>`, or `party:<handle>`.
-- The direction of each edge: `dispatch` parent → child, `fork` source → fork, `fleet` fleet → member, `wisp` wisp → session, `consume` source → consumer, `birth` parent → child, `spawn` kinship parent → child (only when no `dispatch`, `fork`, or `birth` edge joins the two nodes), `sibling` anchor → sibling (only for a sibling with no kinship parent), `successor` ended wisp → successor, and `party` party → member. With `?placement=1` only: `managed` manager → managed session, `beside` the session `of` → the sibling, and `share` source → target. With no option, the answer is the same as before the placement build.
+- The direction of each edge: `dispatch` parent → child, `fork` source → fork, `fleet` fleet → member, `wisp` wisp → session, `consume` source → consumer, `birth` parent → child, `spawn` kinship parent → child (only when no `dispatch`, `fork`, or `birth` edge joins the two nodes), `sibling` anchor → sibling (only for a sibling with no kinship parent), `successor` ended wisp → successor, and `party` party → member. With `?placement=1` only: `managed` manager → managed session, `beside` the session `of` → the sibling, and `share` source → target. With no option, a session that no verb moved gets the same answer as before the placement build. For a session that a placement write changed, the `dispatch` edge comes from its stored origin, not from `parentSessionId`: an adopt adds no `dispatch` edge, and a promote removes none.
 - `truncated` is true when the depth cut the graph. A node that the reader cannot see has the state `unknown`. The walk breaks a dispatch or fork cycle.
 - `flint orbh kin [<ref>]` prints the graph as a tree, with the identity and the membership ([[dev-knw-foh-kinship]] § The Views). `flint orbh inspect <id>` has the section Kinship (each relation, old and new) and the section Membership (the fleet and the parties).
 

@@ -23,7 +23,7 @@ The live CLI has this verb only after a deploy of the placement build. Run `flin
 # Actions
 
 1. **Read each session.** Run `flint orbh placement <id>`.
-   - A subsession refuses with `is-a-sub`, also with `--self`. Its manager or a person runs `flint orbh promote <id> --free` in place of a release.
+   - A subsession refuses. For its manager or a person, the code is `is-a-sub`: they run `flint orbh promote <id> --free` in place of a release. For `--self`, the code is `not-authorized`: a subsession cannot change its own placement. Send a message to its manager (the `Next:` line names `flint orbh message send <manager> "<text>"`).
    - The manager, the session itself, or a person can release it. A different session gets `has-manager` or `not-authorized`.
 2. **Release.**
 

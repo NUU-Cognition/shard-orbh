@@ -148,7 +148,7 @@ PARTY  ✉ Fork Child joined review-crew (14:26)
 
 - **A ref** is the short id of a session, or `wisp <Wisp Name>` for a wisp. The counts use plurals: `1 child`, `2 children`, `1 sibling`.
 - **The origin segment** is one of: `child of <ref>`, `sibling of <ref>`, `successor of wisp <Wisp Name>`, `forked from <ref>`, `born from <n>` (more than one parent) or `born from <ref>`, `embodies wisp <Wisp Name>`, `independent`, or `no recorded origin`.
-- **The children count** holds the kinship children and every dispatch child of the store, as `inspect` counts them.
+- **The children count** holds the kinship children and every dispatch child of the store, as `inspect` counts them. For a session that a placement write changed, the count follows its stored origin: an adopted session is no child of its adopter, and a promoted child stays a child.
 - **The siblings count can be a lower bound.** It then shows as `N+` (for example `256+ siblings`), or with no count.
 - **No counts:** when the store does not list its sessions in 1.5 seconds, the line gives no counts. Run `flint orbh kin` for them.
 - **`consumed <n> sessions`** shows on a consumer. **`consumed into <ref> <HH:MM>`** shows on a source.
@@ -174,7 +174,7 @@ A plain dispatch child has no `KIN` line: the `DISPATCHES` block of its parent a
 
 ## The PLACE Line and the MANAGED Block
 
-The core function `core/place` comes after `core/kin` and before `core/party` (task jn73xd87). It shows where the session stands now, the sessions that it manages, and its placement notices. The rules of placement are in [[dev-knw-foh-placement]].
+The core function `core/place` comes after `core/kin` and before `core/party` (task jn73xd87). The live CLI shows these lines only after a deploy of the placement build. It shows where the session stands now, the sessions that it manages, and its placement notices. The rules of placement are in [[dev-knw-foh-placement]].
 
 ```
 PLACE  sub of e8b27c78 (Peer P) · since 02:42 · via adopt

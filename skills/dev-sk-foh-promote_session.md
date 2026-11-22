@@ -24,7 +24,7 @@ The live CLI has this verb only after a deploy of the placement build. Run `flin
 # Actions
 
 1. **Read the placement.** Run `flint orbh placement <id>`. The line `placement:` must say `sub of <manager>`. A plain dispatch child shows a derived `sub`.
-2. **Check the actor.** The manager of the subsession or a person can promote it. The subsession itself cannot promote itself (`not-authorized`).
+2. **Check the actor.** The manager of the subsession or a person can promote it. The subsession itself cannot promote itself (`not-authorized`, with `Next: flint orbh message send <manager> "<text>"`). A subsession that must stand alone sends that message to its manager.
 3. **Promote.**
 
    ```bash
