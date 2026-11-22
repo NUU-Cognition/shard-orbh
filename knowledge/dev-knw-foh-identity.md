@@ -1,18 +1,21 @@
 ---
-description: "Agent identity and session mechanics — the tiers (session, wisp, orb, comet, star), the wisp identity, its alias, its name in titles, and its memory, addresses and their levels, the actor (by and as), dispatch, fork, parallel fork, birth, consume, and compact (context copies, obligations move), the handoff contract, the rules of the polls, the names, and the lineage with its Steel view"
+description: "Agent identity and session mechanics — the tiers (session, wisp, orb, comet, star), the wisp identity, its alias, its name in titles, and its memory, addresses and their levels, the actor (by and as), dispatch, fork, parallel fork, birth, share, give, consume, and compact (context copies, obligations move), wisp join and wisp leave, the handoff contract, the rules of the polls, the names, and the lineage with its Steel view"
 orb:
   - "@v1/nuucognition/session/1329c745-63ed-4a01-b598-bf588a84df0e#flint/nuu-orbh"
   - "@v1/nuucognition/session/9010418b-f6be-418d-8b5c-95dfff830c8a#flint/nuu-orbh"
   - "@v1/nuucognition/session/833dd8ce-af50-4489-ad77-928b15e875de#flint/nuu-orbh"
   - "@v1/nuucognition/session/df2c23ae-f402-4485-b1a3-bf5005470d4e#flint/nuu-orbh"
-orbh-fleet: kinship-1020
+  - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
+orbh-fleet:
+  - kinship-1020
+  - placement-1123
 ---
 
 # Knowledge: Agent Identity and Session Mechanics
 
-This file tells you what an Orbh actor is, how Orbh names and addresses it, and how sessions copy, move, and join work. Read it before you run `flint orbh wisp gain`, `fork --parallel`, `birth`, or `consume`.
+This file tells you what an Orbh actor is, how Orbh names and addresses it, and how sessions copy, move, and join work. Read it before you run `flint orbh wisp gain`, `wisp join`, `wisp leave`, `fork --parallel`, `birth`, `share`, `give`, or `consume`.
 
-The design is in NUU Orbh Notepad 108 (§ 4 to § 12) and its three polls. Mission 027 built it. A label such as R23 names a revision of the contract in the note of Mission 027. The general verbs of delegation are in [[dev-knw-foh-coordination]], and compaction is in [[dev-knw-foh-compaction]]. Where a node came from (its kinship) is in [[dev-knw-foh-kinship]], and what it belongs to now (its membership) is in [[dev-knw-foh-membership]].
+The design is in NUU Orbh Notepad 108 (§ 4 to § 12) and its three polls. Mission 027 built it. A label such as R23 names a revision of the contract in the note of Mission 027. The general verbs of delegation are in [[dev-knw-foh-coordination]], and compaction is in [[dev-knw-foh-compaction]]. Where a node came from (its kinship) is in [[dev-knw-foh-kinship]], where a session stands now (its placement) is in [[dev-knw-foh-placement]], and what it belongs to now (its membership) is in [[dev-knw-foh-membership]].
 
 **The design rule: it works alone, and it connects when the rest is there.** Orbh needs no NUU account, no network, and no org. Each part below works with Orbh alone. An org, a login, and the network only add to it.
 
@@ -39,7 +42,7 @@ The tiers use one analogy: energy is intelligence. A tier says how much form the
 
 A wisp is a named identity with a purpose. It has its own UUID, and it can hold many sessions.
 
-**A wisp is a node, as a session is.** It has its own origin, its own children, and a place in the kinship tree. It runs no harness: it acts only through its sub-sessions, the sessions with its `wispId`. A session outlives its contexts, and in the same way a wisp outlives its sessions. `flint orbh spawn wisp` makes a wisp with its first sub-session, and `flint orbh spawn session <target> "<prompt>" --as <wisp>` starts one more sub-session (embody). See § Its Kinship below.
+**A wisp is a node, as a session is.** It has its own origin, its own children, and a place in the kinship tree. It runs no harness: it acts only through its sessions, the sessions with its `wispId` ("the sessions of the wisp"). A session outlives its contexts, and in the same way a wisp outlives its sessions. `flint orbh spawn wisp` makes a wisp with its first session, and `flint orbh spawn session <target> "<prompt>" --as <wisp>` starts one more session of the wisp (embody). `flint orbh wisp join` puts a session that exists into the wisp, and `flint orbh wisp leave` takes it out. See § Its Kinship and § Its Life below.
 
 ```bash
 flint orbh wisp gain [--purpose "<text>"] [--session <id>] [--json]   # the current session gains a wisp
@@ -47,6 +50,8 @@ flint orbh wisp purpose "<text>" [--wisp <ref>]                         # set th
 flint orbh wisp show [<id|prefix|alias>] [--session <id>] [--json]      # default: the wisp of this session
 flint orbh wisp list [--all] [--json]                                   # active wisps; --all adds ended and consumed wisps
 flint orbh wisp end "<reason>" [--wisp <ref>] [--session <id>] [--json] # the sessions keep their link to it
+flint orbh wisp join <wisp> [--session <id>] [--json]                   # a session in no wisp joins an active wisp
+flint orbh wisp leave [--session <id>] [--reason "<why>"] [--json]      # a session leaves its wisp; the wisp stays
 ```
 
 ### Its Identity
@@ -64,7 +69,7 @@ flint orbh wisp end "<reason>" [--wisp <ref>] [--session <id>] [--json] # the se
 - **The alias is a handle, not the key.** A program and a record store the id form (`@v1/<org>/wisp/<uuid>`). A person types the alias, and a UI shows it.
 - **A person sees the alias as a proper name** (R30). Each word has a capital first letter, and spaces separate the words: `rural-amazed-moonbeam` shows as "Rural Amazed Moonbeam". The stored alias and every address keep the lowercase form. JSON output keeps `alias` and adds `displayName`.
 - **No Roman numeral is added to an alias** (R30). A clash already gives the next salt. A numeral can come later only to mark a wisp that continues an ended wisp.
-- **One session has one wisp.** A second `wisp gain` refuses with `WISP_ALREADY_GAINED`. The session gets the metadata keys `wispId` and `wispAlias`.
+- **One session is in one wisp at a time.** A second `wisp gain` refuses with `WISP_ALREADY_GAINED`, and a join of a different wisp refuses with `in-a-wisp`. `wisp leave` takes the session out, and it can then gain or join a wisp. The session gets the metadata keys `wispId`, `wispAlias`, and `wispPurpose`.
 
 ### Its Name in Titles
 
@@ -74,13 +79,13 @@ flint orbh wisp end "<reason>" [--wisp <ref>] [--session <id>] [--json] # the se
 
   A wisp with no purpose shows the registered title in place of the purpose. The registered title stays on the session record. The wisp store writes `metadata.wispAlias` and `metadata.wispPurpose` on each session of the wisp, and a new purpose updates them. Two wisps can have the same initials. The full name stays on the `WISP` line of the Page, in `wisp show`, in `kin`, and in the `wisp gain` output.
 - **Register the plain topic.** `flint orbh session register` stores the title that you give. Orbh adds the wisp name only on the surfaces, as it adds `(I)` and `[Compacting...]`. A title that already starts with the name gets no second copy.
-- **The source of the name** is the session key `metadata.wispAlias`. The wisp store writes it with `metadata.wispId` at each gain, join, and heal, and a rename of the wisp updates it. `flint orbh wisp show` (with no ref) heals a session that gained its wisp before the key existed.
+- **The source of the name** is the session key `metadata.wispAlias`. The wisp store writes it with `metadata.wispId` at each gain, join, and heal, and a rename of the wisp updates it. `flint orbh wisp show` (with no ref) heals a session that gained its wisp before the key existed. `wisp leave` clears the keys, and the title shows the registered title again.
 
 ### Its Memory
 
 - **A wisp has a memory folder** in its own spool: `<orbRoot>/spaces/flint/spools/<wispId>/scratch/memory/` (task jn77hb87). Its index is `MEMORY.md`.
 - **`wisp gain` makes the folder and the index**, and prints `memory: <path>`. `wisp show` prints it too, and the JSON of both has `memoryDir`.
-- **A run of a session in an active wisp gets `ORBH_WISP_MEMORY_DIR`.** The Page has a line `WISP  <Wisp Name> · <state> · memory <path>`.
+- **A run of a session in an active wisp gets `ORBH_WISP_MEMORY_DIR`.** The Page has a line `WISP  <Wisp Name> · <state> · memory <path>`. After `wisp leave`, the next run of the session has no `ORBH_WISP_MEMORY_DIR`. Before a leave, write into `MEMORY.md` what a later session of the wisp needs.
 - **Each session of the wisp shares the folder**, also a fork that joins the wisp. The folder outlives each session. A session reads `MEMORY.md` when it starts or resumes.
 - **Keep it short.** Write one fact, decision, or preference on each line of `MEMORY.md`. For a longer topic, write one small file in the folder and name it in the index. Remove a line when it is no longer true. Do not write secrets, and do not copy Mesh notes: name their paths.
 - **It is not the scratch folder of a session.** The temporary files of one session go to `ORBH_SCRATCH_DIR` ([[dev-knw-foh-compaction]] § Scratch).
@@ -94,11 +99,13 @@ flint orbh wisp end "<reason>" [--wisp <ref>] [--session <id>] [--json] # the se
 
 ### Its Life
 
-- **Active.** `wisp gain` makes the wisp with its first session (the origin). `spawn wisp` makes the wisp and starts its first sub-session. A fork of a member joins the wisp (`via fork`), when the wisp is active. `spawn session --as <wisp>` adds a new sub-session (`via embody`).
+- **Active.** `wisp gain` makes the wisp with its first session (the origin). `spawn wisp` makes the wisp and starts its first session. A fork of a member joins the wisp (`via fork`), when the wisp is active. `spawn session --as <wisp>` adds a new session of the wisp (`via embody`). `wisp join` adds a session that exists and is in no wisp (`via join`).
+- **A session leaves.** `wisp leave` takes a session out of its wisp. The event is `wisp.left { wispId, sessionId, at, reason?, by? }`. The entry of the session moves from `sessions` to `leftSessions`, with `leftAt`, and stays as history. The last session can leave: the wisp stays active with no session, and `wisp show` says so. A leave is permitted in each state of the wisp. Only an active wisp takes a join.
+- **An older build and `wisp.left`.** An older build ignores the event, so it still shows the session in the wisp. Do not run `wisp leave` on a real store before each process runs the new build ([[dev-knw-foh-placement]] § Wisp Join and Wisp Leave).
 - **Ended.** `wisp end "<reason>"` ends an active wisp. Its sessions keep their link to it.
 - **Consumed.** A consume of the wisp ends it, when each member session is consumed (see § Consume).
-- The events in the Orbh store: `wisp.gained` (with the field `purpose`), `wisp.purposeSet`, `wisp.joined` (`via` is `fork` or `embody`; the values `consume` and `join` are reserved, and no verb writes them now), `wisp.renamed`, `wisp.ended`, `wisp.consumed`, `wisp.kinOrigin`, and `wisp.kinLink`. The wisp is one spool in the Orb space of the Flint, as a fleet is.
-- There is no verb that adds a session that exists to a wisp, and no verb for a rename.
+- The events in the Orbh store: `wisp.gained` (with the field `purpose`), `wisp.purposeSet`, `wisp.joined` (`via` is `fork`, `embody`, or `join`; the value `consume` is reserved, and no verb writes it now), `wisp.left`, `wisp.renamed`, `wisp.ended`, `wisp.consumed`, `wisp.kinOrigin`, and `wisp.kinLink`. The wisp is one spool in the Orb space of the Flint, as a fleet is.
+- `wisp join` adds a session that exists to a wisp. There is no verb for a rename.
 
 ### Its Kinship
 
@@ -173,6 +180,8 @@ A session holds two different things:
 | Fork | `flint orbh fork` | 1 → 1 new | A copy of the context | Continues | Stay with the source |
 | Parallel fork | `flint orbh fork --parallel <n>` | 1 → N new | The same context, and a prompt for each | Continues | Stay with the source |
 | Birth | `flint orbh birth "<topic>" --from <id>…` | N → 1 new | A seed from each parent | Stays as it is | None move |
+| Share | `flint orbh share <target> "<topic>"` | 1 → 1 that exists | One seed from the source | Continues | None move |
+| Give | `flint orbh give <target>`, then the consume of the target | 1 → 1 that exists | The handoff of the source, at the consume | Ends (`consumed`) at the accept | Move to the target only at the accept |
 | Consume | `flint orbh consume <id>…` | N → 1 that exists | A handoff from each source | Ends (`consumed`) | Move to the consumer |
 | Compact | `flint orbh compact start` / `handoff` / `finish` | 1 → the same id | Its own handoff | The same id continues | Stay (the same id) |
 
@@ -182,15 +191,18 @@ A session holds two different things:
 - Try a side path while the source continues → **fork**. Later, the source can consume the fork back, as a git branch and a git merge.
 - Start N sessions with the same context, each with its own prompt → **parallel fork**. Give `--fleet <handle>`, so that the siblings can see each other.
 - Start a new topic with the context of finished sessions → **birth**. A finished session has no obligations, so nothing must move.
+- A session that exists must know what a different session knows → **share**. Nothing moves, and both continue.
+- A session hands all its work to one session that exists → **give**. The target accepts with a consume, so two owners of one obligation never exist.
 - Continue the work of sessions that have open work or a live state, in one session → **consume**. Two owners of one obligation must not exist.
 - Your own context is full → **compact**.
 - Give a new identity its own purpose and memory → **spawn wisp** ([[dev-knw-foh-kinship]] § Spawn a Wisp).
+- Change where a session stands, with no new session → a **place verb** (`promote`, `adopt`, `manage`, `release`, `move`; [[dev-knw-foh-placement]]).
 
 Each mechanic that makes a node also writes its origin record (`kinOrigin`). The rites and their records are in [[dev-knw-foh-kinship]] § The Rites.
 
 ### Dispatch
 
-A subagent of `flint orbh request` or `job run --agent` gets only a prompt. It records `parentSessionId`, `rootSessionId`, and `depth`. A bare `flint orbh launch` makes a peer: it has no parent. See [[dev-knw-foh-coordination]].
+A subagent of `flint orbh request` or `job run --agent` gets only a prompt. It records `parentSessionId`, `rootSessionId`, and `depth`. A bare `flint orbh launch` makes a peer: it has no parent. See [[dev-knw-foh-coordination]]. A place verb can later move a subsession: `promote` makes it a peer, and `adopt` makes a peer a subsession of a manager ([[dev-knw-foh-placement]]).
 
 `flint orbh spawn session <target> "<prompt>"` (the relation `--child`, the default) is the same dispatch. It is always headless. `--sibling`, `--independent`, and `--as <wisp>` start a peer: it has no parent, and nobody collects its result. Each form writes its origin ([[dev-knw-foh-kinship]] § The Spawn Relations).
 
@@ -209,7 +221,7 @@ flint orbh fork --parallel <n> [--prompt-file <file>]… [--fleet <handle>] ["<p
 - **A fork stays in its wisp.** A fork of a session in an active wisp joins that wisp (`via fork`). The fork gets the `wispId` of the wisp, its memory folder, and its name in the title.
 - **A fork of an inactive wisp is a plain session** (R19). The wisp of the source has ended, was consumed, or is not in the store. Then the fork does not join the wisp. The fork has no `wispId`. The fork still starts, and the command exits 0. The command prints why the fork did not join. When the wisp store refuses the join, the fork also has no `wispId`.
 - The HTTP fork answer has the field `wisp: { wispId, joined, reason? }` when the source has a wisp (R24).
-- The fork records `relations.forkedFrom` (the source, its run, and the time), and the origin `fork`/`child` (`kinOrigin`). The forks of one `--parallel` share one spawn group (`group`), so Orbh derives that they are siblings.
+- The fork records `relations.forkedFrom` (the source, its run, and the time), and the origin `fork`/`child` (`kinOrigin`). It gets the placement `sibling` of the source (`via fork`). The forks of one `--parallel` share one spawn group (`group`), so Orbh derives that they are siblings.
 
 ### Birth
 
@@ -227,6 +239,18 @@ flint orbh birth "<topic>" [<target>] --from <id> [--from <id>…] [--attach] [-
 - **No obligation moves.** The parents stay as they are. A finished session can be a parent of many births.
 - **A birth starts outside each wisp.** Its topic is new, so its purpose is new.
 - The new session records `relations.bornFrom` (each parent, its seed, and `writtenBy`), and the origin `birth`/`child` with each parent (`kinOrigin`).
+
+### Share
+
+```bash
+flint orbh share <target> "<topic>" [--session <source>] [--file <seed file>] [--account <name>] [--json]
+```
+
+- A share sends the seed of a birth (`purpose: seed`, `for: <topic>`) from a source to a session that exists. No obligation moves: the source and the target continue.
+- With `--file`, Orbh checks the seed as the seed of a birth. With no `--file`, a source that is the caller and has an open run refuses with `seed-needed`: it writes the seed itself to the draft path that the refusal prints, then shares it with `--file`. For each other source, the seed turn of a birth runs on the source, with the distiller as the fallback (`writtenBy: reconstructed`).
+- The seed goes to `<target spool>/scratch/share-seed-<source id>-<UTC stamp>.md`. The target gets one message from `orbh:share`. The source records `relations.sharedTo`, and the target records `relations.sharedFrom`.
+- The target checks the seed as it checks a handoff: a seed is a set of claims, not facts.
+- The details are in [[dev-knw-foh-placement]] § Share: Send Context.
 
 ### Consume
 
@@ -247,7 +271,8 @@ The current session (the consumer) consumes each source. A source is a session (
   | `orb-agent` | An orb agent is never consumed |
   | `other-store` | The source is in another space of the store |
   | `consumed-already` | The source was consumed already |
-  | `discarded` | The source was discarded |
+  | `discarded` | The source was discarded (the mark `orbhLifecycle.discardedAt`, or an old form) |
+  | `offered-to` | The source has an open offer of a give to a different session: only that target can consume it |
 
   A consumed session does not consume.
 
@@ -270,7 +295,8 @@ The current session (the consumer) consumes each source. A source is a session (
 
   | Obligation | What happens |
   |---|---|
-  | Dispatch collectors | Each uncollected anchor moves to the consumer, also the anchor of a child that returned and whose result the source did not collect (R23). Collect each child with `flint orbh wait <id>`. The child keeps its `parentSessionId`: there is no reparent. |
+  | Dispatch collectors | Each uncollected anchor moves to the consumer, also the anchor of a child that returned and whose result the source did not collect (R23). Collect each child with `flint orbh wait <id>`. The child becomes a subsession of the consumer (the placement `sub`, `via consume`): its `parentSessionId` is the consumer, and its result wakes the consumer. When the placement refuses (for example a closed child), the obligation still moves, and the report has a note: the result of that child does not wake the consumer. |
+  | Managed sessions | Each session with a `managed` placement under a source becomes a managed session of the consumer (`via consume`). A `sibling` placement to a source stays. |
   | Inbox requests to the source | Copied to the inbox of the consumer. Answer each with `flint orbh message respond <requestId> "<answer>"`. |
   | Requests that the source sent | Listed only. The answer goes to the inbox of the source. |
   | The fleet root | Moves to the consumer (the roster gets a root join, and the consumer gets the fleet membership). |
@@ -279,12 +305,14 @@ The current session (the consumer) consumes each source. A source is a session (
   | Questions to a person | Fail. The close of the source settles them. |
   | Open shard invocation frames | Stay open. Listed in the handoff (OPEN OBLIGATIONS) and in the result, each with its continuation command. The consumer continues or closes each frame. |
   | Uncommitted paths | Listed in the handoff (FILES) and in the report. They become paths of the consumer. |
+  | Party memberships | Do not move. The report has one note for each party, with the join command. |
 
 - **The end** (R23). A source ends with the end reason `consumed` only after each required transfer of its obligations succeeded. Then it records `relations.consumedInto` (the consumer). The consumer records `relations.consumed` (each source, the time, the path of its handoff, and `writtenBy`). The lineage route shows a `consume` edge from each source to the consumer. The record of each source stays in its spool.
 - **A failed transfer keeps the source open.** The result lists each obligation that did not move (`NOT moved: …`), and the source has the status `failed`. The command exits with a code that is not 0. The claim keeps the retry state: the handoff, its writer, and the failures. Fix the cause, then run `flint orbh consume` again with the same source from the same consumer. The second run moves the rest with no new handoff turn.
 - **A wisp as a source.** Orbh consumes each member session of the wisp that is not consumed yet. When each member is consumed, the wisp records `wisp.consumed`. The consume of one member alone leaves the wisp as it is, and the consumer does not join the wisp.
 - **The reconcile report** goes to `<consumer spool>/scratch/consume-report-<time>.md`, and the command prints it. Its sections: `## HANDOFFS`, `## OPEN ITEMS` (one list with no duplicates), `## CONFLICTS`, `## DECISIONS`, and `## UNCOMMITTED PATHS`. A conflict is one of: `same-file` (two sources changed one path and did not commit it), `decision` (two decisions that seem to contradict), or `waits-for` (a source waits for another source). Orbh does not resolve a conflict.
 - `--json` gives `{ consumer, consumed, skipped, sources, report, reportPath, wisps }`. `sources` has the status of each source: `consumed`, `skipped`, `failed`, or `refused`.
+- **The accept of a give.** A source with an open offer is consumed only by its target. When the offer has a handoff that `give handoff` stored, the source does not run now, and no run of the source started after that handoff, the consume uses that handoff with no handoff turn. In each other case, the consume takes the normal path for the state of the source. The consume removes the offer, `consumedInto` gets `via: 'give'`, and the placements of the moved sessions get `via give`. An offer to a closed, a consumed, or a missing target is stale, and it does not refuse a consume.
 - The command exits 0 only when each source is consumed.
 
 **After a consume, the consumer:**
@@ -295,6 +323,19 @@ The current session (the consumer) consumes each source. A source is a session (
 4. Collects each moved obligation with the command in the report, and continues or closes each open frame of a source.
 5. Commits the uncommitted paths of the sources as its own paths, with the rule "commit only your own paths".
 6. Keeps the mark of the source on each item that it carries.
+
+### Give
+
+```bash
+flint orbh give <target> [--session <source>] [--json]
+flint orbh give handoff | give cancel [--session <source>] | give decline <source> "<reason>" | give status [<session>]
+```
+
+- A give is an offer of all the work of a source to one target: the reverse of a consume. The obligations move only when the target consumes the source. Until then, the source owns each obligation.
+- A source that gives itself writes its consume handoff (`purpose: consume`) to `<source spool>/scratch/consume-handoff-<target id>.md` and ends its turn with `flint orbh give handoff`. A person or a manager gives a source with `--session`: the consume of the target then asks the source for its handoff.
+- The target accepts with `flint orbh consume <source>`, or declines with `flint orbh give decline <source> "<reason>"`. The source, its manager, or a person can cancel.
+- The offer is the key `offer` of the slice `core:consume` of the source. A source has at most one offer.
+- The details are in [[dev-knw-foh-placement]] § Give: the Reverse of Consume.
 
 ### Compact
 
@@ -307,7 +348,7 @@ A compaction gives the same session id a new context from its own handoff. The o
 
 ## The Handoff Contract: `HANDOFF_ARTIFACT_V1`
 
-One contract serves compact, consume, and seed. Line one is `HANDOFF_ARTIFACT_V1`. The head is `field: value` lines, before the first section:
+One contract serves compact, consume, and seed. A give uses `purpose: consume`, and a share uses `purpose: seed`. Line one is `HANDOFF_ARTIFACT_V1`. The head is `field: value` lines, before the first section:
 
 | Head field | Values | Rule |
 |---|---|---|
@@ -404,13 +445,15 @@ The session summary (`SessionSummary` of the Orbh SDK) has the optional field `r
 relations?: {
   forkedFrom?: { sessionId: string; runId?: string; at: string };
   bornFrom?: Array<{ sessionId: string; seed?: string; writtenBy: 'self' | 'reconstructed' }>;
-  consumedInto?: { kind: 'session' | 'wisp'; id: string; at: string }; // the kind wisp is reserved: a consumer is a session now
+  consumedInto?: { kind: 'session' | 'wisp'; id: string; at: string; via?: 'give' }; // the kind wisp is reserved: a consumer is a session now; via give: the accept of a give
   consumed?: Array<{ sessionId: string; at: string; handoff?: string; writtenBy: 'self' | 'reconstructed' }>;
   wispId?: string;
   kinOrigin?: KinOrigin;           // the origin of the node (task jn7d0191)
   kinChildren?: KinLinkEntry[];    // the parent side: the nodes that name this node as a kinship parent
   kinRelated?: KinLinkEntry[];     // the anchor side: the siblings and the successors of this node
   kinRevived?: KinRevival[];       // each run after an end or a consume
+  sharedTo?: Array<{ sessionId: string; at: string; topic: string; seed: string }>;     // each share that the session sent (task jn73xd87)
+  sharedFrom?: Array<{ sessionId: string; at: string; topic: string; seed: string; writtenBy: 'self' | 'reconstructed' }>; // each share that it got
 }
 ```
 
@@ -433,13 +476,14 @@ The kinship types are in [[dev-knw-foh-kinship]] § The Origin Record.
     | { kind: 'fleet'; handle: string; name?: string; state: string }
     | { kind: 'party'; handle: string; name?: string; state: string };
   interface LineageEdge {
-    kind: 'dispatch' | 'fork' | 'fleet' | 'wisp' | 'consume' | 'birth' | 'spawn' | 'sibling' | 'successor' | 'party';
+    kind: 'dispatch' | 'fork' | 'fleet' | 'wisp' | 'consume' | 'birth' | 'spawn' | 'sibling' | 'successor' | 'party'
+      | 'managed' | 'beside' | 'share'; // only with ?placement=1
     from: string; to: string; at?: string;
   }
   ```
 
 - A node key is `session:<id>`, `wisp:<id>`, `fleet:<handle>`, or `party:<handle>`.
-- The direction of each edge: `dispatch` parent → child, `fork` source → fork, `fleet` fleet → member, `wisp` wisp → session, `consume` source → consumer, `birth` parent → child, `spawn` kinship parent → child (only when no `dispatch`, `fork`, or `birth` edge joins the two nodes), `sibling` anchor → sibling (only for a sibling with no kinship parent), `successor` ended wisp → successor, and `party` party → member.
+- The direction of each edge: `dispatch` parent → child, `fork` source → fork, `fleet` fleet → member, `wisp` wisp → session, `consume` source → consumer, `birth` parent → child, `spawn` kinship parent → child (only when no `dispatch`, `fork`, or `birth` edge joins the two nodes), `sibling` anchor → sibling (only for a sibling with no kinship parent), `successor` ended wisp → successor, and `party` party → member. With `?placement=1` only: `managed` manager → managed session, `beside` the session `of` → the sibling, and `share` source → target. With no option, the answer is the same as before the placement build.
 - `truncated` is true when the depth cut the graph. A node that the reader cannot see has the state `unknown`. The walk breaks a dispatch or fork cycle.
 - `flint orbh kin [<ref>]` prints the graph as a tree, with the identity and the membership ([[dev-knw-foh-kinship]] § The Views). `flint orbh inspect <id>` has the section Kinship (each relation, old and new) and the section Membership (the fleet and the parties).
 

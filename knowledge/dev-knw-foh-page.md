@@ -1,5 +1,5 @@
 ---
-description: "The Page family — introspection, the one-shot pager and wake delivery, the Page after a compaction of the harness, the KERNEL line of the Orbh kernel, the KIN and PARTY lines, the INVOCATIONS block of shard invocations, the OBJECTS block with its holds and uses, the object finder panel of the TUI (Ctrl-] then f, O in the cockpit, Ctrl-O in the launch prompt), awaiting hygiene, procedures, background jobs, group barriers, and scheduled wakes"
+description: "The Page family — introspection, the one-shot pager and wake delivery, the Page after a compaction of the harness, the KERNEL line of the Orbh kernel, the KIN and PARTY lines, the PLACE line and the MANAGED block with the placement notices, the INVOCATIONS block of shard invocations, the OBJECTS block with its holds and uses, the object finder panel of the TUI (Ctrl-] then f, O in the cockpit, Ctrl-O in the launch prompt), awaiting hygiene, procedures, background jobs, group barriers, and scheduled wakes"
 orbh-sessions:
   - "[[d1f03280-e10d-413f-a040-70c3a84feb66]]"
   - "[[521efa86-61d9-4156-92ba-c40ef56d9e3d]]"
@@ -20,10 +20,12 @@ orb:
   - "@v1/nuucognition/session/9dec72c8-9976-4f52-a467-adc0f1647f4d#flint/nuu-orbh"
   - "@v1/nuucognition/session/05c2d8ce-2f6d-4136-849f-cd3b89a9a26e#flint/nuu-orbh"
   - "@v1/nuucognition/session/50a65c2c-ef66-4d5e-aad0-44012566be61#flint/nuu-orbh"
+  - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
 orbh-fleet:
   - kinship-1020
   - objects-finder-1105
   - orbh-kernel-763
+  - placement-1123
 ---
 
 # Knowledge: The Page, Pager, Jobs & Procedures
@@ -47,12 +49,13 @@ There is no standing waiter process. Delivery has exactly two paths, and which o
 
 `--max-wait <seconds>` bounds *your* latency rather than the pager's usefulness: at the deadline it emits a heartbeat Page render and exits instead of erroring. Omit it to wait until the TTL.
 
-**What the manager sends.** In `MODE managed`, the manager sends a Page in three cases:
+**What the manager sends.** In `MODE managed`, the manager sends a Page in these cases:
 
 1. **A wake.** A Page-worthy event lands: the same events that end `page arm`.
 2. **The context advisory.** The context of the run is at 80% or more. The manager sends this Page one time for each run.
 3. **A compaction of the harness.** The harness replaced its context in place, for example Claude Code at the limit of its context or after `/compact`. The manager sends one Page after each such compaction. Its first line is `Context compacted: this is your Page. Read INVOCATIONS to continue where you are.` (or `… Read it to continue where you are.` when the Page has no INVOCATIONS block). Read the Page first, then continue from its `read:` and `next:` lines. See [[dev-knw-foh-compaction]].
 4. **A party notice to a working session.** The session works, and it has a party notice that no Page showed yet. This reason is only for a working session: the orchestrator sweep and the pager never wake an awaiting session for a party notice. The manager reads the session again before each send and each retry. When the session no longer works (for example, it returned with `--await`), the manager does not send that Page, and the notice stays pending. See § The KIN and PARTY Lines.
+5. **A placement notice to a working session.** The same rule as a party notice, for a placement notice that no Page showed yet. See § The PLACE Line and the MANAGED Block.
 
 The manager never sends a Page while the pager is held (from `compact start` to `compact finish`). An Orbh compaction thus gets no Page from the manager: the relaunched context reads the Page itself. A harness that writes no compaction record (for example Grok, Kimi, or Cursor) gets no Page after its compaction. When no Page comes, run `flint orbh page` yourself.
 
@@ -130,7 +133,7 @@ KERNEL stopped · snapshot with 1 name · 1 not saved: conn
 
 ## The KIN and PARTY Lines
 
-The core functions `core/kin` and `core/party` show two kinds of line after the `WISP` and `KERNEL` lines (task jn7d0191). The order is `FLEET`, `WISP`, `KERNEL`, `KIN`, `PARTY`, and then the procedure. The lines use the same reader and summary as `flint orbh kin`, `inspect`, `peek`, and the chrome.
+The core functions `core/kin` and `core/party` show two kinds of line after the `WISP` and `KERNEL` lines (task jn7d0191). The order is `FLEET`, `WISP`, `KERNEL`, `KIN`, `PLACE` (with `MANAGED`), `PARTY`, and then the procedure. The lines use the same reader and summary as `flint orbh kin`, `inspect`, `peek`, and the chrome.
 
 ```
 KIN  independent · 2 children · 0 siblings
@@ -168,6 +171,27 @@ A plain dispatch child has no `KIN` line: the `DISPATCHES` block of its parent a
 - **These reads mark nothing:** a Page read of another session (`flint orbh page <id>`), a Page with no mutation (`--no-mutate`), and one function run (`flint orbh page run core/party`).
 - **A notice never wakes an awaiting session.** It shows at the next turn.
 - The verbs and the rules are in [[dev-knw-foh-membership]] § Parties. The full view is `flint orbh kin` ([[dev-knw-foh-kinship]] § The Views).
+
+## The PLACE Line and the MANAGED Block
+
+The core function `core/place` comes after `core/kin` and before `core/party` (task jn73xd87). It shows where the session stands now, the sessions that it manages, and its placement notices. The rules of placement are in [[dev-knw-foh-placement]].
+
+```
+PLACE  sub of e8b27c78 (Peer P) · since 02:42 · via adopt
+PLACE  managed of f656bb19 (Manager M) · since 02:46 · via lane
+PLACE  free · since 02:57 · via release
+MANAGED  1 · 216bbec9 Lane L (working)
+PLACE  ✉ You are now sub of e8b27c78 (via adopt, by session e8b27c78 (Peer P)). Before: sibling of f656bb19. (02:42)
+PLACE  ✉ dbff64ce (Free F) is now your subsession (via adopt, by a person). (02:42)
+```
+
+- **The `PLACE` line:** `PLACE  <relation> of <short id> (<title>) · since <time> · via <via>`. The time is `HH:MM` in the last 24 hours, else the date and `HH:MM`. A stored `free` placement shows as `PLACE  free · since <time> · via <via>`.
+- **When the `PLACE` line shows:** for a stored placement (also a stored `free`), and for a derived `managed` placement (for example a lane from before this build; it has no `since` and no `via`). A plain dispatch child (a derived `sub`) and a free session with no record have no `PLACE` line: the `DISPATCHES` block of the manager covers a dispatch child.
+- **The `MANAGED` block** shows on a manager that has managed sessions: `MANAGED  <n> · <short id> <title> (<work state>) · …`, with at most 8 sessions and then `+<n> more`. It needs the session list of the store inside the budget of the `FLEET` line. With no list in time, the block does not show.
+- **The notice lines:** one `PLACE  ✉ <text> (<HH:MM>)` line for each placement notice that no Page showed, at most 10, then `PLACE  ✉ <n> more notice(s): the next Page shows it/them`. The notices tell the moved session, its new manager, and its old manager (or the session that it was beside) about the move.
+- **The marks follow the rules of the party notices:** a self Page read marks only the notices that it shows, after a full render. A Page of another session, `--no-mutate`, and `page run core/place` mark nothing. The managed Page of a working session marks in its commit batch.
+- **A notice never wakes a session.** A manager that must wake for a lost result gets a message in place of the notice: when a session leaves a `sub` placement, the old manager gets `PLACEMENT NOTICE: … is no longer your subsession … It owes no result to you.` from `orbh:placement` in its inbox.
+- The line is read-only. `flint orbh placement` gives the full view.
 
 ## The INVOCATIONS Block (`flint/invocations`)
 

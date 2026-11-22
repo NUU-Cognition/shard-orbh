@@ -1,5 +1,5 @@
 ---
-description: "Operating on other sessions — peers, collector-backed subagents, turn-correlated results, trees/caps, the parent shard invocation of a child session, inspection (peek/timeline), messages, rooms, interrupt, respond, kill, lanes (an orchestrator and its lane tabs), and the ping/switch/fork one-shots"
+description: "Operating on other sessions — peers, collector-backed subagents, turn-correlated results, trees/caps, the parent shard invocation of a child session, inspection (peek/timeline), messages, rooms, interrupt, respond, kill, lanes (an orchestrator and its lane tabs, each lane a managed session, and --orchestrator), the collector outcome placed, and the ping/switch/fork one-shots"
 orbh-sessions:
   - "[[45853056-d24f-4891-b46b-aeebd82cbad1]]"
   - "[[d1f03280-e10d-413f-a040-70c3a84feb66]]"
@@ -12,11 +12,13 @@ orbh-sessions:
   - "[[ec13c5bf-9eab-4982-b35a-cffc13d48950]]"
 orb:
   - "@v1/nuucognition/session/9010418b-f6be-418d-8b5c-95dfff830c8a#flint/nuu-orbh"
+  - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
+orbh-fleet: placement-1123
 ---
 
 # Knowledge: Orbh Session Coordination
 
-Use this reference to operate on other sessions. For delegation patterns and recursive managers, read [[dev-knw-foh-orchestrator]]; for targets, read [[dev-knw-foh-profiles]].
+Use this reference to operate on other sessions. For delegation patterns and recursive managers, read [[dev-knw-foh-orchestrator]]; for targets, read [[dev-knw-foh-profiles]]. To move a session that exists (promote, adopt, manage, release, move), or to share context or give work to it, read [[dev-knw-foh-placement]].
 
 ## Peers, Resume, and Interactive Sessions
 
@@ -92,7 +94,8 @@ A collector anchors to the run it initiated (or the current run when `wait` begi
 Consequences:
 
 - A child can await/park, crash and be return-reprompted, or pass through intermediate runs without falsely resolving the collector.
-- The collector outcome is one of `result`, `api-error`, `failed-unreturned`, `abandoned`, `hangup`, `adopted`, or `pending`. A command timeout stops waiting but leaves the outcome pending; `pending` and `adopted` do not discharge the durable dispatch obligation.
+- The collector outcome is one of `result`, `api-error`, `failed-unreturned`, `abandoned`, `hangup`, `adopted`, `placed`, or `pending`. A command timeout stops waiting but leaves the outcome pending; `pending` and `adopted` do not discharge the durable dispatch obligation.
+- **`placed`** means that a place verb moved the child out of its `sub` placement under this collector, for example a promote. The child owes no result to you. `wait` prints the new placement, discharges the obligation, and exits 1. Do not wait for that child again ([[dev-knw-foh-placement]] § The Collector Outcome `placed`).
 - `result <id>` reads the latest returned turn; `--run <n>` addresses a specific 1-based run.
 - `wait` prints labeled outcomes in argument order, regardless of completion order.
 - `request -q -c` against an awaiting session starts a follow-up turn and waits for that turn's result; the dispatch itself wakes the session.
@@ -105,7 +108,7 @@ A session may return many results across its life. `return --await` emits the cu
 
 ## Recursive Dispatch, Caps, and Trees
 
-Subagents may dispatch subagents. Orbh records ancestry as `{rootSessionId, depth}` and preserves immediate `parentSessionId` edges for tree rendering.
+Subagents may dispatch subagents. Orbh records ancestry as `{rootSessionId, depth}` and preserves immediate `parentSessionId` edges for tree rendering. A place verb that moves a subsession writes the ancestry again, and `adopt` checks the same caps (`depth-cap`, `fan-out-cap`).
 
 - `ORBH_DISPATCH_DEPTH_CAP=5` by default.
 - `ORBH_DISPATCH_FANOUT_CAP=16` by default, measured from live collector stamps.
@@ -213,15 +216,18 @@ A lane is a long-lived interactive session in its own Obsidian tab. An orchestra
 
 ```bash
 flint orbh lane start <count> [--target <runtime/profile>] [--account <name>] [--party <handle>] [--json]   # the orchestrator: open <count> lane tabs (no focus)
-flint orbh lane add <session> [--party <handle>] [--json]          # the orchestrator: make a session that exists a lane (no launch, no kinship record)
-flint orbh lane assign <lane|next> "<task>" [--task-file <path>] [--force] [--json]   # the orchestrator: give one task
-flint orbh lane done [<lane>] [--note "<text>"] [--json]           # the human in the lane tab (!flint orbh lane done), or the orchestrator with a lane
+flint orbh lane add <session> [--orchestrator <session>] [--party <handle>] [--json]   # make a session that exists a lane (no launch, no kinship record)
+flint orbh lane assign <lane|next> "<task>" [--task-file <path>] [--force] [--orchestrator <session>] [--json]   # give one task
+flint orbh lane done [<lane>] [--note "<text>"] [--orchestrator <session>] [--json]   # the human in the lane tab (!flint orbh lane done), or the orchestrator with a lane
 flint orbh lane list [--orchestrator <session>] [--json]           # from the orchestrator or from a lane
 flint orbh lane focus <lane>                                       # bring the tab of a lane to the front
 ```
 
 - **`lane start` needs an orchestrator in an Obsidian tab.** It refuses outside a session, when the session has no attached Obsidian binding, and when no Obsidian manager serves the vault. Each lane opens through the manager of the vault with a pre-allocated session id and no focus. The default target and account are those of the orchestrator. A later `lane start` adds lanes with the next numbers.
-- **The three layers.** A lane of `lane start` is a kinship child of the orchestrator (rite spawn, relation child) with no `for` parent: it is not a dispatch, so it is not in `DISPATCHES`, and nobody collects it. `list`, `active`, and the cockpit show it under the orchestrator. All lanes of one orchestrator are members of one party (default handle `lanes-<first 8 characters of the orchestrator id>`), founded by the orchestrator session.
+- **The layers.** A lane of `lane start` is a kinship child of the orchestrator (rite spawn, relation child) with no `for` parent: it is not a dispatch, so it is not in `DISPATCHES`, and nobody collects it. All lanes of one orchestrator are members of one party (default handle `lanes-<first 8 characters of the orchestrator id>`), founded by the orchestrator session.
+- **A lane is a managed session of its orchestrator.** `lane start` and `lane add` write the placement `managed` of the orchestrator, `via lane`. `list`, `active`, and the cockpit show the lane under the orchestrator, and the Page of the orchestrator counts it in its `MANAGED` block. A lane from before this build has the derived `managed` placement (from its origin). A failed placement write keeps the lane and prints one warning.
+- **`lane add` of a subsession keeps it a subsession.** Its placement stays `sub` of its manager, and the dispatch obligation stays. The warning names `flint orbh promote <id> --managed`.
+- **`--orchestrator <session>`** on `add`, `assign`, and `done` names the orchestrator. A person with no session gives it, for example from the tab Live V2 of the cockpit. A session can give only itself (else `lane-not-orchestrator`). With no option and no session, the verb refuses and names the option. With `--orchestrator`, a person can name a lane by its number.
 - **The state.** The interface key `lane` of each lane session holds one JSON value: the orchestrator, the party, the number, the state (`idle` or `working`), the task, the last task, and the count of tasks done. The key `lanes` of the orchestrator holds the party. Each state write is a guarded write of the whole value, so two `assign next` calls never take one lane.
 - **`assign`** sets the lane to working and sends the task as a message that starts with `LANE TASK`. `next` takes the idle lane with the lowest number. With no idle lane, it refuses (`lane-none-idle`): the orchestrator keeps the task until a `LANE DONE` message comes. A working lane refuses a second task unless `--force`.
 - **`done` closes nothing.** In a lane, the human runs `!flint orbh lane done`: the `!` runs the command in the shell of the lane, where `ORBH_SESSION_ID` is set. The lane becomes idle, keeps the task as its last task, and the orchestrator gets one message that starts with `LANE DONE`. The lane session keeps its context for the next task. A done of an idle lane sends nothing. When the orchestrator marks a lane done, the lane gets the message.
@@ -238,7 +244,7 @@ flint orbh fork --parallel <n> [--prompt-file <file>]… [--fleet <handle>] ["<p
 ```
 
 - **`ping`** runs one unattended inference turn and prints its returned string. When you want a single answer and not a managed child, this is far cheaper than a full `request` dispatch. `-c <predecessorId>` continues a returned ping in a new spool.
-- **`switch`** is the mode-transition primitive: it ends the **run**, not the session, flips the durable mode, and relaunches in the other harness shape with a synthetic pickup prompt. It exists because awaiting means different things on each side — headless awaiting is *push* (the orchestrator sweep resumes you), interactive waiting is *pull* (a live pane, and the human is the waiter). Flags are direction-exclusive: `--force`/`--here`/`--no-launch` are interactive-only, `--await`/`--resume` are headless-only and mutually exclusive. `switch interactive --force` **adopts a subagent out from under a live collector** — the dispatcher is not left hanging: it receives a liveness notice and its wait settles with the `adopted` verdict.
+- **`switch`** is the mode-transition primitive: it ends the **run**, not the session, flips the durable mode, and relaunches in the other harness shape with a synthetic pickup prompt. It exists because awaiting means different things on each side — headless awaiting is *push* (the orchestrator sweep resumes you), interactive waiting is *pull* (a live pane, and the human is the waiter). Flags are direction-exclusive: `--force`/`--here`/`--no-launch` are interactive-only, `--await`/`--resume` are headless-only and mutually exclusive. `switch interactive --force` **takes a subagent out from under a live collector** — the dispatcher is not left hanging: it receives a liveness notice and its wait settles with the `adopted` verdict. This is not the place verb `flint orbh adopt`.
 - **`fork`** is different in kind: it creates a **new detached interactive session** seeded from the source's conversation transcript. The source is untouched and keeps running, and its obligations stay with it. `--compact` seeds the fork with a distilled `HANDOFF_ARTIFACT_V1` seed of the source, not its whole transcript. `--parallel <n>` makes N forks with the same context. A fork of a session in an active wisp joins that wisp: it shares the wisp memory and the wisp name in its title. The full rules are in [[dev-knw-foh-identity]] § Fork and Parallel Fork. Contrast `compact handoff --into`, which relaunches the *same* session id ([[dev-knw-foh-compaction]]).
 
 Durable coordination objects — stations, workers, orb agents, cron schedules — are in [[dev-knw-foh-machinery]].
