@@ -217,7 +217,7 @@ Each block gives when to use the rite, the command, what Orbh records, and one e
 
 - **When:** a session that exists continues the purpose of a different wisp, or its work moves away from the purpose of its wisp.
 - **Command:** `flint orbh wisp join <wisp> [--session <id>]` and `flint orbh wisp leave [--session <id>] [--reason "<why>"]`.
-- **Not deployed yet.** The live CLI has these verbs only after a deploy of the placement build. Run `flint orbh wisp --help` first. Do not run `wisp leave` on a real store before each process runs the new build ([[dev-knw-foh-placement]] § Wisp Join and Wisp Leave).
+- **Check the build first.** The CLI has these verbs from the placement build of 2026-11-23. Run `flint orbh wisp --help` first: an older CLI does not list them. Do not run `wisp leave` on a real store before each process runs the new build ([[dev-knw-foh-placement]] § Wisp Join and Wisp Leave).
 - **Records:** `wisp.joined` with `via: 'join'`, or `wisp.left`, on the wisp spool, and the wisp keys of the session. These are identity. They write no kinship record: the session keeps its origin, and the wisp gets no parent side. A session is in one wisp at a time.
 - The skills: [[dev-sk-foh-join_wisp]] and [[dev-sk-foh-leave_wisp]].
 

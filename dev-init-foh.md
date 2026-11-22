@@ -182,7 +182,7 @@ A session comes from a session, and a wisp comes from an identity. A wisp runs n
 - **The levels.** A wisp holds sessions. A session is a full agent. A subsession is a session that owes its results to its manager. Say "a session of the wisp" for a session with the `wispId` of a wisp, and "subsession" only for level 3.
 - **The hand verbs.** `flint orbh share` sends one seed of context to a session that exists, and no obligation moves. `flint orbh give` offers all the work of a source to one target, and the obligations move only when the target consumes the source.
 - **`reclaim`.** The old process verb `flint orbh adopt <id>` is now `flint orbh reclaim <id>`: it takes back a live harness whose process manager died. `flint orbh adopt` is now a place verb.
-- **Not deployed yet.** The live CLI gets these verbs only after a deploy. Run `flint orbh <verb> --help` first. Do not run `wisp leave` on a real store before each process runs the new build.
+- **Check the build first.** The CLI has these verbs from the placement build of 2026-11-23. Run `flint orbh <verb> --help` first: an older CLI does not list them. Do not run `wisp leave` on a real store before each process runs the new build (`flint orbh orchestrator status` shows `stale` for a process of an older build).
 
 ## Self-Compaction at 80% Context
 

@@ -11,9 +11,9 @@ This file tells you where an Orbh session stands now, how it moves, and how a se
 
 The design is in NUU Orbh Notepad 111 (# 5 and # 6) and its build contract, "Placement and Handoff Contract" (P0 to P12). Task `jn73xd87` built it (fleet `placement-1123`). Where a node came from is in [[dev-knw-foh-kinship]]. What a node belongs to (its fleet and its parties) is in [[dev-knw-foh-membership]]. The wisp and the consume are in [[dev-knw-foh-identity]].
 
-> [!warning] Not deployed yet
-> The live CLI gets these verbs only after a deploy of this build. Until then, the live `flint orbh` has no `promote`, `manage`, `release`, `move`, `placement`, `reclaim`, `share`, `give`, `wisp join`, or `wisp leave`, and its `adopt` is the process verb that is now `reclaim`. Run `flint orbh <verb> --help` first: when the live CLI does not list a verb, do not use it.
-> **Do not run `wisp leave` on a real store before each process runs the new build:** the CLI bundle, the Flint server, the orchestrator, and each process manager. An older build ignores the event `wisp.left` (§ Wisp Join and Wisp Leave).
+> [!warning] Deployed on 2026-11-23: check the build first
+> The CLI has these verbs from the build `0a853c63e` of 2026-11-23. An older CLI has no `promote`, `manage`, `release`, `move`, `placement`, `reclaim`, `share`, `give`, `wisp join`, or `wisp leave`, and its `adopt` is the process verb that is now `reclaim`. Run `flint orbh <verb> --help` first: when the CLI of your machine does not list a verb, do not use it.
+> **Do not run `wisp leave` on a real store before each process runs the new build:** the CLI bundle, the Flint server, the orchestrator, and each process manager. An older build ignores the event `wisp.left` (§ Wisp Join and Wisp Leave). `flint orbh orchestrator status` shows the build of the orchestrator, and its column BUILD shows `stale` for each registered process of an older build. A process that started before the deploy can run the older build until it starts again.
 
 ## The Three Levels
 
@@ -419,7 +419,7 @@ flint orbh wisp leave [--session <id>] [--reason "<why>"] [--json]
   ```
 
 - **An older build and `wisp.left`.**
-  - The live build (`8b87421ed6ae`) parses an unknown event type as no event. Thus it ignores `wisp.left`, and it does not stop.
+  - The build before the placement build (`8b87421ed6ae`) parses an unknown event type as no event. Thus it ignores `wisp.left`, and it does not stop.
   - Its fold keeps the session that left in `sessions`.
   - A write to that wisp by an older build (a fork join, a kin link, a purpose, an end, or a consume) stamps that fold as the cache of the wisp.
   - The new build stamps the cache with `foldRevision 2`. It folds the log again when a cache has no revision or a lower one. Thus the new build still shows the correct members.
