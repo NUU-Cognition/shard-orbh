@@ -1,5 +1,5 @@
 ---
-description: "Orbh agent rules: turns and returns, the agent rules, pins, the pager and wake delivery, scratch and wisp memory, the Orbh kernel, identity, kinship, and membership, self-compaction, interface keys, human input, NUU Artifacts for HTML pages, and the map of the Orbh skills and knowledge"
+description: "Orbh agent rules: turns and returns, the agent rules, pins, the pager and wake delivery, scratch and wisp memory, the Orbh kernel, identity, kinship, placement, and membership (with the place and hand verbs and reclaim), self-compaction, interface keys, human input, NUU Artifacts for HTML pages, and the map of the Orbh skills and knowledge"
 orb:
   - "@v1/nuucognition/session/342542ae-e47b-4383-9837-13aaabc74c64#flint/nuu-orbh"
   - "@v1/nuucognition/session/df2c23ae-f402-4485-b1a3-bf5005470d4e#flint/nuu-orbh"
@@ -8,10 +8,12 @@ orb:
   - "@v1/nuucognition/session/bc46a021-0baf-485c-9f26-a6a140d805e9#flint/nuu-flint"
   - "@v1/nuucognition/session/05c2d8ce-2f6d-4136-849f-cd3b89a9a26e#flint/nuu-orbh"
   - "@v1/nuucognition/session/50a65c2c-ef66-4d5e-aad0-44012566be61#flint/nuu-orbh"
+  - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
 orbh-fleet:
   - kinship-1020
   - objects-finder-1105
   - orbh-kernel-763
+  - placement-1123
 ---
 
 # Flint OrbH
@@ -166,15 +168,21 @@ Do other work. The `KERNEL RESULT` message brings the end, and the name `run` ke
 
 **After a restore.** The first line of the `exec` after a sleep or a crash is `[kernel started · … · restored <n> names · lost: …]`. Make again each lost name that you need. Before you load data again, check that the name is absent: `print("diff" in globals())`.
 
-## Identity, Kinship, and Membership
+## Identity, Kinship, Placement, and Membership
 
-Orbh keeps three layers for each node. A node is a session or a wisp.
+Orbh keeps four layers for each node. A node is a session or a wisp.
 
 - **Identity:** who the node acts as now: its active wisp, else the session (the `as` of `flint address me`). It can change.
 - **Kinship:** where the node came from. The rite that makes the node writes its origin (`kinOrigin`) one time, and the origin never changes. `flint orbh spawn session|wisp` makes a node with a relation to the caller: `--child` (the default), `--sibling`, `--independent`, `--successor <wisp>`, or `--as <wisp>`.
+- **Placement:** where a session stands now, in relation to one other session: `sub` (a subsession: it owes its results to its manager), `managed` (under a manager, with no result owed), `sibling` (beside a session), or free. It changes, and the history stays. The place verbs move a session: `flint orbh promote`, `adopt`, `manage`, `release`, and `move`. `flint orbh placement` reads it.
 - **Membership:** what the node belongs to now: its fleet and its parties (`flint orbh party`). It changes, and the history stays.
 
-A session comes from a session, and a wisp comes from an identity. A wisp runs no harness: it acts through its sub-sessions. Read the three layers with `flint orbh kin` and the `KIN` and `PARTY` lines of the Page. The details are in [[dev-knw-foh-kinship]] and [[dev-knw-foh-membership]].
+A session comes from a session, and a wisp comes from an identity. A wisp runs no harness: it acts through its sessions, the sessions with its `wispId`. A session is in one wisp at a time: `flint orbh wisp join` and `wisp leave` change it. Read the four layers with `flint orbh kin` and the `KIN`, `PLACE`, and `PARTY` lines of the Page. The details are in [[dev-knw-foh-kinship]], [[dev-knw-foh-placement]], and [[dev-knw-foh-membership]].
+
+- **The levels.** A wisp holds sessions. A session is a full agent. A subsession is a session that owes its results to its manager. Say "a session of the wisp" for a session with the `wispId` of a wisp, and "subsession" only for level 3.
+- **The hand verbs.** `flint orbh share` sends one seed of context to a session that exists, and no obligation moves. `flint orbh give` offers all the work of a source to one target, and the obligations move only when the target consumes the source.
+- **`reclaim`.** The old process verb `flint orbh adopt <id>` is now `flint orbh reclaim <id>`: it takes back a live harness whose process manager died. `flint orbh adopt` is now a place verb.
+- **Not deployed yet.** The live CLI gets these verbs only after a deploy. Run `flint orbh <verb> --help` first. Do not run `wisp leave` on a real store before each process runs the new build.
 
 ## Self-Compaction at 80% Context
 
@@ -246,11 +254,19 @@ The chat is on by default. Turn it off only when a message of a person must not 
 | File | When to Use |
 |------|-------------|
 | `skills/dev-sk-foh-spawn_session.md` | Start a session with a relation to the caller: a child (a dispatch), a sibling, or an independent peer. |
-| `skills/dev-sk-foh-spawn_wisp.md` | Make a wisp with a purpose and a relation (child, sibling, successor, or independent), with its first sub-session. |
-| `skills/dev-sk-foh-embody_wisp.md` | Start one more sub-session of an active wisp (`spawn session --as <wisp>`). |
+| `skills/dev-sk-foh-spawn_wisp.md` | Make a wisp with a purpose and a relation (child, sibling, successor, or independent), with its first session. |
+| `skills/dev-sk-foh-embody_wisp.md` | Start one more session of an active wisp (`spawn session --as <wisp>`). |
 | `skills/dev-sk-foh-fork_session.md` | Fork a session, or fork it in parallel, to try a side path while the source continues. |
 | `skills/dev-sk-foh-birth_session.md` | Make a session for a new topic from 1 to 8 parents, with no move of obligations. |
 | `skills/dev-sk-foh-gain_wisp.md` | Give a session that exists a wisp identity with a purpose. |
+| `skills/dev-sk-foh-join_wisp.md` | Put a session that is in no wisp into an active wisp (`wisp join`). |
+| `skills/dev-sk-foh-leave_wisp.md` | Take a session out of its wisp; the wisp stays (`wisp leave`). Not on a real store before each process runs the new build. |
+| `skills/dev-sk-foh-promote_session.md` | Make a subsession a session beside its manager, a managed session, or a free session (`promote`). |
+| `skills/dev-sk-foh-adopt_session.md` | Make sessions subsessions of a manager: they owe it their results (`adopt`). |
+| `skills/dev-sk-foh-manage_session.md` | Put sessions under a manager with no result owed (`manage`). |
+| `skills/dev-sk-foh-release_session.md` | Make a managed session or a sibling free (`release`, `release --self`). |
+| `skills/dev-sk-foh-share_context.md` | Send one seed of context to a session that exists, with no move of obligations (`share`). |
+| `skills/dev-sk-foh-give_session.md` | Offer all the work of a source to one target; the target accepts with a consume (`give`). |
 | `skills/dev-sk-foh-read_kinship.md` | Read the identity, the kinship, and the membership of a node, and act on a consume or a revive warning. |
 | `skills/dev-sk-foh-create_party.md` | Make a party; your identity is the founder. |
 | `skills/dev-sk-foh-join_party.md` | Join a node to an open party. |
@@ -259,20 +275,21 @@ The chat is on by default. Turn it off only when a message of a person must not 
 | `skills/dev-sk-foh-publish_artifact.md` | Publish an HTML file as a NUU Artifact (`flint orbh artifacts publish`, a new artifact or `--update` for a new version), pin its URL, keep it as an object of the session, and give the address and the URL in the report. |
 | `skills/dev-sk-foh-use_object.md` | Use an object of the Objects Protocol (`flint orbh objects`): find it by words first (`find`, not grep), read it, read its tools, run a tool with the session as the actor, keep it in the session context, take or chair it, answer requests, and find the context around it. |
 | `workflows/dev-wkfl-foh-consume_sessions.md` | Consume sessions or a wisp into this session: the sources, the consume, the check of each handoff, the moved obligations, and the record. |
-| `knowledge/dev-knw-foh-kinship.md` | The three layers, the node kinds, the two rules, the origin record and its parent side, the spawn relations, each rite with its record and an example, siblings, and the views. Read before you spawn, fork, birth, or consume. |
+| `knowledge/dev-knw-foh-kinship.md` | The layers (kinship is the origin, placement is the standing now), the node kinds, the two rules, the origin record and its parent side, the spawn relations, each rite with its record and an example, siblings, and the views. Read before you spawn, fork, birth, or consume. |
+| `knowledge/dev-knw-foh-placement.md` | The three levels, the four layers, the placement record and the derived placement, the mirror rule, who can move a session, each place verb with its record and an example, the collector outcome `placed`, share, give, the changes of consume, wisp join and leave, the lanes, the notices, the views, the rites in progress, the tab Live V2, and `reclaim`. Read before you promote, adopt, manage, release, move, share, give, or join or leave a wisp. |
 | `knowledge/dev-knw-foh-membership.md` | Parties (the verbs, the members, the founder, the notices), fleets as a membership, a recruit with no kinship, and which group to use. Read before you create or join a party. |
-| `knowledge/dev-knw-foh-cli.md` | Core verbs, turn dispositions and scheduling flags, awaiting/list hygiene, store scoping, the object verbs (`flint orbh objects`: the finder, reads, items, holds, exit codes, and the NUU Objects app), NUU Artifacts (`flint orbh artifacts`), accounts and `auth migrate`, and the map to deeper references. |
+| `knowledge/dev-knw-foh-cli.md` | Core verbs, turn dispositions and scheduling flags, awaiting/list hygiene, store scoping, the object verbs (`flint orbh objects`: the finder, reads, items, holds, exit codes, and the NUU Objects app), NUU Artifacts (`flint orbh artifacts`), accounts and `auth migrate`, the place and hand verbs, `reclaim`, the tab Live V2 of the cockpit, and the map to deeper references. |
 | `knowledge/dev-knw-foh-profiles.md` | Choose an exact `runtime/profile` target, and change the profile of a session that already exists. |
-| `knowledge/dev-knw-foh-coordination.md` | Launch peers; dispatch, continue, and collect subagents; message, room, interrupt, respond, kill; lanes (an orchestrator and its lane tabs in Obsidian); `peek`, `timeline`, `ping`, `switch`, `fork`. |
+| `knowledge/dev-knw-foh-coordination.md` | Launch peers; dispatch, continue, and collect subagents; message, room, interrupt, respond, kill; lanes (an orchestrator and its lane tabs in Obsidian, each lane a managed session); `peek`, `timeline`, `ping`, `switch`, `fork`. |
 | `knowledge/dev-knw-foh-kernel.md` | The Orbh kernel (`flint orbh kernel`): the model, the code of a cell, each verb, each end form of `exec` with its exit code, the `KERNEL RESULT` message, an end that comes two times, names and snapshots, the `KERNEL` line, the `[kernel-state]` notice, the lifecycle (start, checkpoint, sleep, crash, stop), and the rules of use. Read before you use a kernel verb other than `exec`, or run long work in the kernel. |
-| `knowledge/dev-knw-foh-page.md` | The Page, the one-shot pager and wake delivery, the INVOCATIONS, ENSURE, and OBJECTS blocks (with the holds and the uses of tools), procedures, jobs, group barriers, and scheduled wakes. |
+| `knowledge/dev-knw-foh-page.md` | The Page, the one-shot pager and wake delivery, the KIN, PLACE, MANAGED, and PARTY lines, the INVOCATIONS, ENSURE, and OBJECTS blocks (with the holds and the uses of tools), procedures, jobs, group barriers, and scheduled wakes. |
 | `knowledge/dev-knw-foh-machinery.md` | Stations, cron schedules, workers, procedures, cross-session workflow chaining, and the `update`/`approval`/`improve` channels. |
 | `knowledge/dev-knw-foh-compaction.md` | Self-compaction doctrine: CONTEXT occupancy, the 80% threshold, compact start/handoff/finish, the agent-authored handoff (`HANDOFF_ARTIFACT_V1`, purpose compact), the scratch folder (`ORBH_SCRATCH_DIR`), relaunched-context duty, and compacting into a different runtime/profile/account. |
 | `knowledge/dev-knw-foh-internals.md` | Orb spool model and store layout, five work states, run/result correlation, pager/delivery slices, spaces, bundles, and repair. |
 | `knowledge/dev-knw-foh-orchestrator.md` | Delegation shapes and manager patterns, plus the orchestrator's supervisor/reaper/wake-engine role. Read before delegating. |
 | `knowledge/dev-knw-foh-fleets.md` | Declared fleets: the fleet verbs, when to declare and how to name, the charter and the voice, the `orbh-fleet` and `orb:` Mesh fields and the commit trailers, accounts and load before each wave, many builders on one checkout, review and deploy, the fleet recipes, and the close-out. Read before you run a program of many sessions. |
-| `knowledge/dev-knw-foh-identity.md` | Agent identity and session mechanics: the tiers (session, wisp, orb, comet, star), the wisp, its alias, its name in titles, and its memory, addresses and their levels, `flint address me` with `by` and `as`, dispatch, fork, parallel fork, birth, consume, and compact (context copies, obligations move), the handoff contract, the rules of the polls, the names, and the lineage with its Steel view. Read before you run `wisp gain`, `fork --parallel`, `birth`, or `consume`. |
+| `knowledge/dev-knw-foh-identity.md` | Agent identity and session mechanics: the tiers (session, wisp, orb, comet, star), the wisp, its alias, its name in titles, and its memory, addresses and their levels, `flint address me` with `by` and `as`, dispatch, fork, parallel fork, birth, share, give, consume, and compact (context copies, obligations move), wisp join and leave, the handoff contract, the rules of the polls, the names, and the lineage with its Steel view. Read before you run `wisp gain`, `fork --parallel`, `birth`, or `consume`. |
 
 ## Loading on Demand
 
-Load a kinship or party skill, or the consume workflow, only when you do that action. Load the publish_artifact skill when the work makes an HTML page that a person must open. Load the use_object skill when the work reads or changes an object (an address, a `nuu://` URI, or an item of the `OBJECTS` block of the Page). Load kinship knowledge before you spawn, fork, birth, or consume, and membership knowledge before you create or join a party. Load orchestrator knowledge before delegation, fleet knowledge before you run a program of many sessions, identity knowledge before you gain a wisp, fork in parallel, birth, or consume, machinery knowledge before building anything that must outlive one turn, and kernel knowledge before you use a kernel verb other than `exec`. Otherwise keep depth references out of context until needed.
+Load a kinship, placement, wisp, or party skill, or the consume workflow, only when you do that action. Load the publish_artifact skill when the work makes an HTML page that a person must open. Load the use_object skill when the work reads or changes an object (an address, a `nuu://` URI, or an item of the `OBJECTS` block of the Page). Load kinship knowledge before you spawn, fork, birth, or consume, placement knowledge before you move a session, share, give, or join or leave a wisp, and membership knowledge before you create or join a party. Load orchestrator knowledge before delegation, fleet knowledge before you run a program of many sessions, identity knowledge before you gain a wisp, fork in parallel, birth, or consume, machinery knowledge before building anything that must outlive one turn, and kernel knowledge before you use a kernel verb other than `exec`. Otherwise keep depth references out of context until needed.

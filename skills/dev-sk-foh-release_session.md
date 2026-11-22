@@ -1,0 +1,51 @@
+---
+description: "Release sessions from a managed or a sibling placement (or release this session with --self): they then have no manager and stand beside no session; check the placement and the notices"
+orb:
+  - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
+orbh-fleet: placement-1123
+---
+
+> [!important] THIS FILE IS AN INSTRUCTION. WHEN REFERENCED IT IS MEANT TO BE TAKEN AS AN ACTION.
+
+Run `flint shard start orbh` if you haven't already.
+
+# Skill: Release Session
+
+Make one or more sessions free: they then have no manager and stand beside no session. Use it when a managed session or a sibling must stand alone, or when this session leaves its manager.
+
+The live CLI has this verb only after a deploy of the placement build. Run `flint orbh release --help` first.
+
+# Input
+
+- The sessions (ids or prefixes), or `--self` for the calling session
+- (Optional) `--reason "<why>"`
+
+# Actions
+
+1. **Read each session.** Run `flint orbh placement <id>`.
+   - A subsession refuses with `is-a-sub`, also with `--self`. Its manager or a person runs `flint orbh promote <id> --free` in place of a release.
+   - The manager, the session itself, or a person can release it. A different session gets `has-manager` or `not-authorized`.
+2. **Release.**
+
+   ```bash
+   flint orbh release <id>… [--reason "<why>"]
+   flint orbh release --self [--reason "<why>"]       # in the session itself
+   ```
+
+3. **Read the output.**
+
+   ```
+   released: session c126bcf9 (Interactive I) · was managed of f656bb19 · now free
+   obligation: none · next: flint orbh message send c126bcf9 "<text>"
+   ```
+
+   A session that is free already prints `unchanged: … is already free. Nothing changed.` and exits 0.
+4. **Check.** `flint orbh placement <id>` shows `placement: free`, and the past placement in the history. The Page of the former manager no longer counts the session in its `MANAGED` block.
+
+# Output
+
+- `metadata.placement` of each session: `free`, `via release`, with `by` when a session ran it
+- One new entry in `placementHistory` for the placement that ended
+- A placement notice on the session and on the former manager (or on the session that it was beside)
+
+See [[dev-knw-foh-placement]] § Release.
