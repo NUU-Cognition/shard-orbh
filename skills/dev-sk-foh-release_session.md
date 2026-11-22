@@ -42,6 +42,8 @@ The live CLI has this verb only after a deploy of the placement build. Run `flin
    A session that is free already prints `unchanged: … is already free. Nothing changed.` and exits 0.
 4. **Check.** `flint orbh placement <id>` shows `placement: free`, and the past placement in the history. The Page of the former manager no longer counts the session in its `MANAGED` block.
 
+- **A write that stopped.** When a named session has a placement write that stopped after step 3, the verb completes it first and prints `completed: session <id> … · a stopped write is complete now (…)`. Then it does the move. `flint orbh placement <id>` shows such a write on a `pending:` line, and `flint orbh placement <id> --complete` completes it alone.
+
 # Output
 
 - `metadata.placement` of each session: `free`, `via release`, with `by` when a session ran it

@@ -47,6 +47,8 @@ This is not the process verb of old. To take back a live harness whose process m
    - The manager collects the result: `flint orbh wait <id>` (in Claude Code, with `run_in_background: true`).
 5. **When it refuses,** read the code and its `Next:` line. `adopt-needs-manager`: give `--session <manager>`. `cycle`: the session is above the manager in the placement tree. `depth-cap` or `fan-out-cap`: the dispatch tree is full; use `manage` or a different manager.
 
+- **A write that stopped.** When a named session has a placement write that stopped after step 3, the verb completes it first and prints `completed: session <id> … · a stopped write is complete now (…)`. Then it does the move. `flint orbh placement <id>` shows such a write on a `pending:` line, and `flint orbh placement <id> --complete` completes it alone.
+
 # Output
 
 - `metadata.placement` of each session: `sub` of the manager, `via adopt`

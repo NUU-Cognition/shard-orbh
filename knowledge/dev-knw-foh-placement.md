@@ -80,8 +80,21 @@ The views mark a derived placement: `from the old records` (`peek`, `kin`) and `
 - **Out of `sub`:** the mode becomes `headless` (when it was `subagent`), and the prompt flavor becomes `peer`. An interactive session stays interactive.
 - **The stored ancestry** (`orbhAncestry`: `rootSessionId` and `depth`) is written again for the session and for each subsession under it. Into `sub` of M: the root of M, and the depth of M plus 1. Out of `sub`: the session is its own root, at the depth 0. The result counts these sessions in `ancestryUpdated`.
 - **The origin is kept at the first write.** At the first placement write of a session (no stored placement and no history), a session with no `kinOrigin` gets its derived origin as a stored origin. At a later write, Orbh derives nothing, because `parentSessionId` can then be the mark of an adopt.
-- **A write that stopped is completed.** The writer stores a step mark (`metadata.placementPending`) with the placement record, and it clears the mark after the last step. When a write stops between its steps, the next placement request for that session completes the old write first, after the authority check of that request. A second run of the same request then changes nothing.
+- **A write that stopped is completed.** A write can stop after it stored the placement (step 3) and before its last step. A step mark then shows it, and a later action completes it (§ A Write That Stopped: the Step Mark).
+- **One placement lock of the store** covers the read, the checks (with the cycle check, the depth cap, and the fan-out cap), and the write of the placement. Thus two writers at the same time make no cycle.
 - The fleet stamp does not change. The kinship records do not change after the first write.
+
+### A Write That Stopped: the Step Mark
+
+- **The mark.** The write of the placement (step 3) also stores `metadata.placementPending`: the old and the new placement, `via`, `by`, the session that holds the obligation (`holder`), and the steps that are done (`done`). The writer clears the mark only when each later step succeeded: the ancestry, the obligation, the collector, and the notices. A failed notice step keeps the mark, and the warning names `flint orbh placement <id> --complete`. The readers of the placement ignore the mark.
+- **Who completes it:**
+  - **Each place verb** first completes a stopped write of each session that it names (`release --self`: of the caller). It then prints one line: `completed: session 80c65fc9 (Sub B) · a stopped write is complete now (via promote · was sub of be860fc5 · now sibling of be860fc5) · obligation: cleared on be860fc5`. When the completed write gives the placement that the verb asks for, the verb prints `unchanged: … The stopped write is complete now: session 80c65fc9 is sibling of be860fc5.` and exits 0.
+  - **`flint orbh placement <id> --complete`** completes the write and changes nothing more. With no mark, it prints `completed: nothing: the session has no write that is not complete`.
+  - **The turn end of the placed session** (`flint orbh session return`) completes its own mark before Orbh records the result. Thus the result of a subsession goes to the manager that the placement names. A failure there is one warning with the `--complete` command, and the return continues.
+  - A person, the session itself, the actor of the write, and the old or the new manager can complete it. Each other session needs the authority of its own request first (`placement --complete` refuses it with `not-authorized`).
+- **How to see it:** `flint orbh placement <id>` has the line `pending: a write is not complete (via promote · was sub of be860fc5 · now sibling of be860fc5 · since …) · next: flint orbh placement <id> --complete`, and `--json` has `pending`. The Page of the session has the line `PLACE  ⚠ a placement write is not complete (…) · next: flint orbh placement <id> --complete` ([[dev-knw-foh-page]]). A place verb that ends with an error and leaves the mark says `The placement write stopped after step 3, and it is not complete.` and names the same command.
+- **A complete write gets no repair.** A second run of the same request after a complete write is `unchanged`, and it writes nothing.
+- **For a short time after a stop**, the obligation can be on the old manager, on the two managers, or on none. The mark is the record that repairs it. A repair records no obligation for a run that the manager collected already.
 
 ### The Tree Parent and the Siblings
 
@@ -105,7 +118,7 @@ A session actor can place a session only under itself, beside a session, or free
 
 ### The Refusals
 
-Each refusal changes nothing. A refusal prints `refused: session <id> · <code>: <text>`, often with `Next: <command>`, and the command exits 1.
+Each refusal changes nothing. A refusal prints `refused: session <id> · <code>: <text>` and a line `Next: <command>`, and the command exits 1. For example, `has-manager` gives `Next: flint orbh message send <manager> "<text>"`, `cycle` gives `Next: flint orbh placement <id>`, and `not-authorized` gives a message to the session that can do the move, or `flint orbh placement <id>`.
 
 | Code | When |
 |---|---|
@@ -121,7 +134,8 @@ Each refusal changes nothing. A refusal prints `refused: session <id> · <code>:
 | `is-a-sub` | `manage` or `release` of a subsession. Next: `promote <id> --managed` or `promote <id> --free` |
 | `not-a-sub` | `promote` of a session that is not a subsession. Next: `flint orbh placement <id>` |
 | `not-authorized`, `has-manager` | The actor cannot do this move (the table above) |
-| `adopt-needs-manager`, `manage-needs-manager` | A person ran `adopt` or `manage` with no `--session <manager>` |
+| `changed` | The placement changed between the read of the verb and the lock. `promote` and `move` pass the placement that they read (`expect`). Next: `flint orbh placement <id>`, then run the verb again. |
+| `adopt-needs-manager`, `manage-needs-manager` | A person ran `adopt` or `manage` with no `--session <manager>`. Next: `flint orbh adopt <id> --session <manager>` |
 
 A request that gives the placement that the session has already is not a refusal. It prints `unchanged: session <id> (<title>) · Session <id> is already <placement>. Nothing changed.`, and it exits 0.
 
@@ -133,7 +147,7 @@ flint orbh adopt <session>… [--session <manager>] [--reason "<why>"] [--json]
 flint orbh manage <session>… [--session <manager>] [--reason "<why>"] [--json]
 flint orbh release [<session>…] [--self] [--reason "<why>"] [--json]
 flint orbh move <session> (--under <manager> [--sub] | --beside <session> | --free) [--reason "<why>"] [--json]
-flint orbh placement [<session>] [--json]
+flint orbh placement [<session>] [--complete] [--json]
 ```
 
 - **The output** has one line for each session (the old and the new placement), then one line with the outcome of the obligation and the next command.
@@ -227,7 +241,7 @@ flint orbh placement [<session>] [--json]
 
 ### Placement (the Read)
 
-`flint orbh placement [<session>]` shows the placement of a session (default: the caller), the last 10 entries of its history, and the sessions under it by relation. It writes nothing. `--json` gives `{ ok, session: { id, title }, placement, stored, history, historyCount, under }`: `placement` is the effective placement (null for free), `stored` is the stored record (or null), and each item of `under` is `{ sessionId, title, workState, placement }`.
+`flint orbh placement [<session>]` shows the placement of a session (default: the caller), the last 10 entries of its history, and the sessions under it by relation. It writes nothing. A write that is not complete shows on a `pending:` line. `--complete` first completes that write, then shows the placement. `--json` gives `{ ok, session: { id, title }, placement, stored, pending, history, historyCount, under }`: `placement` is the effective placement (null for free), `stored` is the stored record (or null), and each item of `under` is `{ sessionId, title, workState, placement }`.
 
 ```
 $ flint orbh placement 8efdfbd6-…
@@ -251,10 +265,12 @@ under it: 1 subsession(s) · 1 managed · 1 sibling(s)
 
 The writer moves the dispatch obligation with the subsession:
 
+The obligation line names the session that held the record: `obligation: cleared on <holder>` or `obligation: moved from <holder> to <manager>`. The holder is the old manager. For a child of a consume from before this build, it is the consumer: Orbh follows `consumedInto` of the old manager (at most 4 steps), and the consumer also gets the message from `orbh:placement`.
+
 | Move | What happens to the obligation |
 |---|---|
-| `sub` of M1 to `sub` of M2 | It moves from M1 to M2 with the same anchor (`moved`). When M1 has none, M2 gets a new one (`created`). |
-| Out of `sub` | Orbh clears it on the old manager, with the claims and the child watch (`cleared`) |
+| `sub` of M1 to `sub` of M2 | It moves from the holder to M2 with the same anchor (`moved`). When the holder has none, M2 gets a new one (`created`). |
+| Out of `sub` | Orbh clears it on the holder, with the claims and the child watch (`cleared`) |
 | Into `sub` from a different relation | The manager gets a new one (`created`) |
 | Each other move | `none` |
 
@@ -268,6 +284,7 @@ Session 24d1c809 is no longer your subsession: it is now sibling of 7f872991. It
 ```
 
 - `placed` discharges the obligation of the collector, because the writer cleared or moved the obligation already (`adopted` and `pending` do not discharge it). `wait` exits 1, as for `adopted`. Do not wait for that session again.
+- **After a promote, the old manager cannot wait on the session as a peer.** Each later `flint orbh wait <id>` of the old manager ends at once with `placed` (exit 1): it does not wait for a later result. Only a result that is there already on the run of the wait comes first. To work with the session, send it a message. To collect its results again, adopt it again (`flint orbh adopt <id>`).
 - Orbh reads `placed` from the stored placement and the history of the child: the history has a `sub` placement under the collector, and the placement now is a different one. Thus a `wait` on a peer with a sibling placement does not end at once.
 - A `request` with no `-q` shows the result box `Request placed` with the new placement and the next command. A dispatcher that collects over the HTTP route of the Flint server also settles as `placed`.
 
@@ -387,7 +404,7 @@ flint orbh wisp leave [--session <id>] [--reason "<why>"] [--json]
   sessions: 2
   ```
 
-- **An older build and `wisp.left`.** The live build (`8b87421ed6ae`) parses an unknown event type as no event, so it ignores `wisp.left`. It does not stop. Its fold keeps the session that left in `sessions`. A write to that wisp by an older build (a fork join, a kin link, a purpose, an end, or a consume) stamps that fold as the cache of the wisp. The new build stamps the cache with `foldRevision 2`, and it folds the log again when a cache has no revision or a lower one, so the new build still shows the correct members. An older build still shows the session that left, and an older `wisp gain` on that session can write the old wisp keys back. Thus: **do not run `wisp leave` on a real store before each process runs the new build.**
+- **An older build and `wisp.left`.** The live build (`8b87421ed6ae`) parses an unknown event type as no event, so it ignores `wisp.left`. It does not stop. Its fold keeps the session that left in `sessions`. A write to that wisp by an older build (a fork join, a kin link, a purpose, an end, or a consume) stamps that fold as the cache of the wisp. The new build stamps the cache with `foldRevision 2`, and it folds the log again when a cache has no revision or a lower one, so the new build still shows the correct members. An older build still shows the session that left, and an older `wisp gain` on that session can write the old wisp keys back. The wisp index of the Flint server reads each fold revision, so it can show the members of an older cache until the next stamp. Thus: **do not run `wisp leave` on a real store before each process runs the new build.** After the deploy, the first read of each wisp by the new build folds its log one time and stamps the cache again.
 - The skills: [[dev-sk-foh-join_wisp]] and [[dev-sk-foh-leave_wisp]].
 
 ## The Rites That Write a Placement, and the Lanes
@@ -402,7 +419,7 @@ flint orbh wisp leave [--session <id>] [--reason "<why>"] [--json]
 | `spawn --independent`, a bare `launch`, `birth`, an embody (`spawn session --as`) | None: free |
 
 - **A failed placement write does not undo the new session.** The rite prints one warning with the command that writes the placement later, for example `flint orbh move <id> --beside <caller>`. When the store has a part of the write, the warning says `written in part`, and the same command completes it.
-- **`lane add` of a subsession keeps it a subsession.** The lane stays, its placement stays `sub` of its manager, and the dispatch obligation stays. The warning names `flint orbh promote <id> --managed`.
+- **`lane add` of a subsession keeps it a subsession.** The lane stays, its placement stays `sub` of its manager, and the dispatch obligation stays. The warning names the two commands that make it a managed session: `flint orbh promote <id> --managed`, then `flint orbh manage <id> --session <orchestrator>`.
 - **`lane add`, `lane assign`, and `lane done` take `--orchestrator <session>`.** A person with no session gives it, for example from the cockpit. A session can give only itself as `--orchestrator` (else `lane-not-orchestrator`). With no option and no session, `lane add` refuses and names the option.
 - **The lane record** (the interface key `lane`) does not change.
 
@@ -417,8 +434,8 @@ flint orbh wisp leave [--session <id>] [--reason "<why>"] [--json]
 
 All views read the placement with one reader. Thus the tree, the Page, `kin`, `inspect`, `peek`, and the cockpit agree.
 
-- **The tree** (`flint orbh list`, `active`, the cockpit): a subsession and a managed session show under their manager. A sibling shows after the subtree of its session, at the same depth. The rows of subsessions still collapse by `parentSessionId`. Each old session keeps its place.
-- **The Page:** the `PLACE` line, the `MANAGED` block, and the `PLACE  ✉` lines, after the `KIN` line ([[dev-knw-foh-page]]).
+- **The tree** (`flint orbh list`, `active`, the cockpit): a subsession and a managed session show under their manager. A sibling shows after the subtree of its session, at the same depth. In the tab Live, a root session with a `sibling` placement to a different root comes directly after the tree of that root (a ring of sibling placements keeps the ranked order). The rows of subsessions still collapse by `parentSessionId`. Each old session keeps its place.
+- **The Page:** the `PLACE` line (a derived placement says `from the old records`), the `PLACE  ⚠` line of a write that is not complete, the `MANAGED` block, and the `PLACE  ✉` lines, after the `KIN` line ([[dev-knw-foh-page]]). The `MANAGED` block shows only on a session that has a record of a possible manager, so it can miss a managed session. `flint orbh placement <manager>` is the full read.
 - **`flint orbh kin`:** the section `PLACEMENT` between `IDENTITY` and `KINSHIP`: the placement now, the last 5 entries of the history, and the sessions under the node (the count of subsessions, each managed session, each sibling). The KINSHIP trees draw no placement edge. The graph of `kin --json` has the placement edges.
 
   ```
@@ -450,7 +467,7 @@ The cockpit shows a rite that started and did not end. The reader takes the fact
 
 ## The Tab Live V2 of the Cockpit
 
-`flint orbh v --view live2` opens the tab Live V2. It is the second tab: Live, Live V2, All, Parked, Usage, Wisps. Only the OpenTUI renderer has it.
+`flint orbh v --view live2` opens the tab Live V2. It is the second tab: Live, Live V2, All, Parked, Usage, Wisps. Only the OpenTUI renderer has it. For a store that is not the store of the Flint, put the option before `v`: `flint orbh --orb-root <store> v --view live2`. From source, with `ORBH_SESSION_ID` unset: `<fsrc.sh> orbh --orb-root <store> v --view live2`.
 
 - **The rows** are the sessions of the tab Live, one row for each session, in the placement tree.
 - **The person orders the rows.** No status and no time changes the order. A new row goes to the end of its level. `J` and `K` move the selected row down and up among the rows of its level.
@@ -459,6 +476,10 @@ The cockpit shows a rite that started and did not end. The reader takes the fact
 - **A row shows** the work state, the title, and the marks: the placement (`sub`, `managed`, `sibling`), the wisp, the team with the role, each party, the lane (`L1 working: <task>`), and each rite in progress (`consuming ← 1`, `being consumed → 6fad0c8c`, `giving → 7ac1267d`, `offered ← c1a9a5f3`, `compacting`).
 - **An action has two steps.** `a` opens the action menu: the relation actions (placement, hand, wisp, party, team, lane), then the row actions of today. An action that needs a second session starts a target step: move to the target row, then `Enter`. The view then shows the exact command, and `Enter` runs it. `Esc` cancels each step. `m` marks rows for an action on many rows. The status line shows the result, or the code and the text of a refusal.
 - **The view runs each command as a person:** it removes `ORBH_SESSION_ID` from the environment of the command.
+- **A running command continues after a tab change or a quit.** The command runs in its own process group, with its output in files under `<orbRoot>/spaces/local/cockpit/runs/`, and the cockpit never stops it. While it runs, the tab keys and `q` wait until it ends. When the tab shows again, it shows `running since <time>` or the result.
+- **Manage and Release are not available for a subsession** (a `sub` row): the reason is `session <id> is a subsession. Promote it first.` The key of an action that is not available selects it, and the hint line shows `Not available: <reason>`.
+- **"Lane: give a task" and "Lane: done"** use the orchestrator of the lane record (the interface key `lane`), not the manager of the row. After a release or a manage of a lane session, the two can differ.
+- **Two cockpits keep the moves of both.** Each change reads the arrangement file again and writes only its own change, under a lock.
 - **A consume from the view is a message.** The view sends the consumer `CONSUME REQUEST from a person: consume these sessions: <ids>. Run: flint orbh consume <ids>. Follow the workflow consume_sessions.` The agent of the consumer runs the consume, and the rows then show the rite in progress.
 - **Share context** asks for the target, the topic, and an optional seed file. With a file, the view adds `--file <path>`. With no file, the seed turn of the source writes the seed, with the distiller as the fallback.
 - **An action whose verb is not in the CLI** of the run shows as not available, with the reason.

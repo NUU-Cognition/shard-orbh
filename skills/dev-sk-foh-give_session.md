@@ -43,6 +43,8 @@ The live CLI has this verb only after a deploy of the placement build. Run `flin
 - `flint orbh give status <source>` shows `offer: offered to <target> since <time> · <by> · <handoff state>`, or `declined by …` with the reason.
 - After the accept: `flint orbh inspect <source>` shows `Consumed into` with `"via":"give"`, and each moved child is a subsession of the target (`flint orbh placement <child>` shows `via give`).
 - To take the offer back: `flint orbh give cancel [--session <source>]`. The source, its manager, or a person can cancel. The target gets a `GIVE CANCELLED` message.
+- **A stale offer.** When the target is closed, consumed, or not in the store, `give status` marks the offer `stale` and names `flint orbh give cancel --session <source>`. A stale offer does not stop a consume by a different session.
+- **The handoff of the offer** is used with no handoff turn only when the source did not run after `give handoff`. When the source ran again, the consume asks it for a new handoff in the usual handoff turn.
 
 ## When It Refuses
 

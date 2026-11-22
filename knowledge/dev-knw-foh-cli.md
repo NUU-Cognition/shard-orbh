@@ -623,7 +623,7 @@ flint orbh adopt <session>… [--session <manager>] [--reason "<why>"] [--json] 
 flint orbh manage <session>… [--session <manager>] [--reason "<why>"] [--json]  # put under a manager with no result owed
 flint orbh release [<session>…] [--self] [--reason "<why>"] [--json]            # make free
 flint orbh move <session> (--under <manager> [--sub] | --beside <session> | --free) [--reason "<why>"] [--json]
-flint orbh placement [<session>] [--json]                                         # the placement, the last 10 past placements, the sessions under it
+flint orbh placement [<session>] [--complete] [--json]                            # the placement, a write that is not complete, the last 10 past placements, the sessions under it
 
 # Hand verbs
 flint orbh share <target> "<topic>" [--session <source>] [--file <seed file>] [--account <name>] [--json]
@@ -635,8 +635,9 @@ flint orbh wisp join <wisp> [--session <id>] [--json]
 flint orbh wisp leave [--session <id>] [--reason "<why>"] [--json]
 ```
 
-- **The output of a place verb** has one line for each session (the old and the new placement), then the outcome of the obligation (`none`, `moved`, `cleared`, or `created`) and the next command. `--json` gives `{ ok, results, refusals, unchanged }`. A refusal exits 1. A request that changes nothing prints `unchanged: …` and exits 0.
-- **The refusal codes of the place verbs:** `not-found`, `other-store`, `self`, `cycle`, `closed`, `orb-agent`, `interactive`, `depth-cap`, `fan-out-cap`, `claimed`, `is-a-sub`, `not-a-sub`, `not-authorized`, `has-manager`, `adopt-needs-manager`, and `manage-needs-manager`.
+- **The output of a place verb** has one line for each session (the old and the new placement), then the outcome of the obligation (`none`, `created`, `cleared on <holder>`, or `moved from <holder> to <manager>`) and the next command. `--json` gives `{ ok, results, refusals, unchanged }` (and `completed` when the verb completed a stopped write). A refusal exits 1 and names a next command. A request that changes nothing prints `unchanged: …` and exits 0.
+- **A stopped write.** Each place verb first completes a placement write of its sessions that stopped after step 3, and prints `completed: …`. `flint orbh placement <id>` shows such a write on a `pending:` line, and `placement <id> --complete` completes it and changes nothing more. The turn end of the session also completes it.
+- **The refusal codes of the place verbs:** `not-found`, `other-store`, `self`, `cycle`, `closed`, `orb-agent`, `interactive`, `depth-cap`, `fan-out-cap`, `claimed`, `is-a-sub`, `not-a-sub`, `not-authorized`, `has-manager`, `changed` (the placement changed after the read of `promote` or `move`), `adopt-needs-manager`, and `manage-needs-manager`.
 - **`share`** copies context and moves nothing. **`give`** is an offer: the obligations move only when the target runs `flint orbh consume <source>`. `give handoff` is a turn-ending verb of a source that gave itself.
 - **Pass off** (`flint orbh pass`) is not built.
 
@@ -668,7 +669,7 @@ flint orbh list --status awaiting
 
 `page arm` is a **one-shot, run-scoped pager**, not an attach to anything standing. Run it through background execution during a live turn; it exits with a full Page render on the first Page-worthy event, and you re-arm if latency still matters. It expires after 2 h on an unattended session (`ORBH_PAGE_ARM_TTL_SECONDS`; unbounded for interactive), and `--max-wait <seconds>` bounds *your* latency instead — at the deadline it emits a heartbeat render and exits rather than erroring. Recognisable exits: `page arm already active for this session (pid N); not starting a second` (a second arm on the same run, correct rather than an error), `page arm superseded by a newer arm`, `page arm expired — re-arm with flint orbh page arm`, and `session ended — pager exiting` (do not arm again). Between turns, an awaiting session needs no pager at all: the machine orchestrator sweep owns that delivery. Full model in [[dev-knw-foh-page]].
 
-`list` and `active` **open a cockpit in a TTY** (`flint orbh v [--view live|live2|all|parked|usage|wisps|steps]` opens it directly; the tab Live V2 is the second tab, with an order that the person sets and the relation actions: [[dev-knw-foh-placement]] § The Tab Live V2 of the Cockpit); `--print` is the static table and `--json` the machine-readable form — and `--json` is *the default when invoked from inside an Orbh session*, so a script that expects a table must pass `--print`. `list` renders dispatch trees by default (`--subagents` flattens them) and gives awaiting sessions their own section with duration and last-woken provenance. A session that is still `awaiting` past `ORBH_AWAITING_DORMANCY_DAYS` (default 7) shows `⚠ awaiting Nd with no activity — consider retiring`; a station-bound session is exempt, and a session that left `awaiting` shows no hint.
+`list` and `active` **open a cockpit in a TTY** (`flint orbh v [--view live|live2|all|parked|usage|wisps|steps]` opens it directly, and `flint orbh --orb-root <store> v --view live2` opens it on another store; the tab Live V2 is the second tab, with an order that the person sets and the relation actions: [[dev-knw-foh-placement]] § The Tab Live V2 of the Cockpit); `--print` is the static table and `--json` the machine-readable form — and `--json` is *the default when invoked from inside an Orbh session*, so a script that expects a table must pass `--print`. `list` renders dispatch trees by default (`--subagents` flattens them) and gives awaiting sessions their own section with duration and last-woken provenance. A session that is still `awaiting` past `ORBH_AWAITING_DORMANCY_DAYS` (default 7) shows `⚠ awaiting Nd with no activity — consider retiring`; a station-bound session is exempt, and a session that left `awaiting` shows no hint.
 
 ## Notes
 

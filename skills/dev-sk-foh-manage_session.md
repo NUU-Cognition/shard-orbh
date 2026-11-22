@@ -45,6 +45,8 @@ The live CLI has this verb only after a deploy of the placement build. Run `flin
    - Coordinate with the session by message. Nobody collects its result.
 5. **When it refuses,** read the code. `manage-needs-manager`: give `--session <manager>`. `closed`: a closed session cannot stand under a manager, and a closed session cannot be a manager.
 
+- **A write that stopped.** When a named session has a placement write that stopped after step 3, the verb completes it first and prints `completed: session <id> … · a stopped write is complete now (…)`. Then it does the move. `flint orbh placement <id>` shows such a write on a `pending:` line, and `flint orbh placement <id> --complete` completes it alone.
+
 # Output
 
 - `metadata.placement` of each session: `managed` of the manager, `via manage`

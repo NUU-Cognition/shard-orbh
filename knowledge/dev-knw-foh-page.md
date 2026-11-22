@@ -179,15 +179,21 @@ The core function `core/place` comes after `core/kin` and before `core/party` (t
 ```
 PLACE  sub of e8b27c78 (Peer P) · since 02:42 · via adopt
 PLACE  managed of f656bb19 (Manager M) · since 02:46 · via lane
+PLACE  managed of be860fc5 (Manager M) · from the old records
 PLACE  free · since 02:57 · via release
+PLACE  sibling of be860fc5 (Manager M) · since 03:34 · via promote
+PLACE  ⚠ a placement write is not complete (promote · was sub of be860fc5 · now sibling of be860fc5) · next: flint orbh placement e4b27f71 --complete
 MANAGED  1 · 216bbec9 Lane L (working)
 PLACE  ✉ You are now sub of e8b27c78 (via adopt, by session e8b27c78 (Peer P)). Before: sibling of f656bb19. (02:42)
 PLACE  ✉ dbff64ce (Free F) is now your subsession (via adopt, by a person). (02:42)
 ```
 
 - **The `PLACE` line:** `PLACE  <relation> of <short id> (<title>) · since <time> · via <via>`. The time is `HH:MM` in the last 24 hours, else the date and `HH:MM`. A stored `free` placement shows as `PLACE  free · since <time> · via <via>`.
-- **When the `PLACE` line shows:** for a stored placement (also a stored `free`), and for a derived `managed` placement (for example a lane from before this build; it has no `since` and no `via`). A plain dispatch child (a derived `sub`) and a free session with no record have no `PLACE` line: the `DISPATCHES` block of the manager covers a dispatch child.
-- **The `MANAGED` block** shows on a manager that has managed sessions: `MANAGED  <n> · <short id> <title> (<work state>) · …`, with at most 8 sessions and then `+<n> more`. It needs the session list of the store inside the budget of the `FLEET` line. With no list in time, the block does not show.
+- **When the `PLACE` line shows:** for a stored placement (also a stored `free`), and for a derived `managed` placement (for example a lane from before this build). A derived placement has no `since` and no `via`: its line ends with `from the old records`. A plain dispatch child (a derived `sub`) and a free session with no record have no `PLACE` line: the `DISPATCHES` block of the manager covers a dispatch child.
+- **The `PLACE  ⚠` line** comes directly after the `PLACE` line when the record of the session has a step mark: a placement write stopped after step 3 and is not complete. It shows on each Page until the write is complete. Run the command that it names: `flint orbh placement <id> --complete`. A place verb on the session also completes the write first, and so does the turn end of the session ([[dev-knw-foh-placement]] § A Write That Stopped: the Step Mark).
+- **The `MANAGED` block** shows on a manager that has managed sessions: `MANAGED  <n> · <short id> <title> (<work state>) · …`, with at most 8 sessions and then `+<n> more`.
+- **The `MANAGED` block shows only for a session that can be a manager.** The Page reads the session list of the store only when the record of the session has one of these: a kinship child (`kinChildren`, for example a lane or a session of `i --child-of`), a placement notice of the event `gained`, a dispatch child in its ledger, or a message from `orbh:placement`. A session with none of these records gets no block. Thus the block can miss a managed session when the record that marks the manager is missing, for example when the parent side of a spawn failed. **`flint orbh placement <manager>` is the full read:** it reads the whole store.
+- The block also needs the session list inside the budget of the `FLEET` line. With no list in time, the block does not show.
 - **The notice lines:** one `PLACE  ✉ <text> (<HH:MM>)` line for each placement notice that no Page showed, at most 10, then `PLACE  ✉ <n> more notice(s): the next Page shows it/them`. The notices tell the moved session, its new manager, and its old manager (or the session that it was beside) about the move.
 - **The marks follow the rules of the party notices:** a self Page read marks only the notices that it shows, after a full render. A Page of another session, `--no-mutate`, and `page run core/place` mark nothing. The managed Page of a working session marks in its commit batch.
 - **A notice never wakes a session.** A manager that must wake for a lost result gets a message in place of the notice: when a session leaves a `sub` placement, the old manager gets `PLACEMENT NOTICE: … is no longer your subsession … It owes no result to you.` from `orbh:placement` in its inbox.

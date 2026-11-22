@@ -38,13 +38,15 @@ The live CLI has this verb only after a deploy of the placement build. Run `flin
    obligation: none · next: flint orbh message send 8efdfbd6 "<text>"
    ```
 
-   `obligation: cleared on <manager>` means that the manager had a dispatch obligation for the session, and Orbh cleared it. `obligation: none` means that the manager had none.
+   `obligation: cleared on <holder>` means that the holder (the manager, or the consumer of an old consume) had a dispatch obligation for the session, and Orbh cleared it. `obligation: none` means that no session had one.
+
+   When the session has a write that stopped, the verb completes it first and prints `completed: session <id> … · a stopped write is complete now (…)`. When that write gave the placement that you ask for, the next line is `unchanged: … The stopped write is complete now: …`, and the verb exits 0.
 5. **Check.**
    - `flint orbh placement <id>` shows the new placement with `via promote`, and the past `sub` placement in the history.
    - `flint orbh peek <id>` has the `Place:` line. The mode is `headless`.
-   - A collector of the former manager that waits for the session ends with the outcome `placed`. Do not wait for that session again.
+   - A collector of the former manager that waits for the session ends with the outcome `placed`. Do not wait for that session again: each later `flint orbh wait <id>` of the former manager also ends at once with `placed`. To collect its results again, adopt it again ([[dev-sk-foh-adopt_session]]).
    - Coordinate with the session by message: `flint orbh message send <id> "<text>"`.
-6. **When it refuses,** read the code. `not-a-sub`: the session is not a subsession, so read `flint orbh placement <id>`. `has-manager` or `not-authorized`: a different session cannot promote it; ask its manager, or tell the person.
+6. **When it refuses,** read the code and its `Next:` line. `not-a-sub`: the session is not a subsession, so read `flint orbh placement <id>`. `has-manager` or `not-authorized`: a different session cannot promote it; send the message that the `Next:` line names, or tell the person. `changed`: the placement changed after the verb read it; read `flint orbh placement <id>`, then decide again. An error that says `The placement write stopped after step 3` names `flint orbh placement <id> --complete`: run it.
 
 # Output
 
