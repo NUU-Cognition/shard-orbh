@@ -24,6 +24,7 @@ orb:
   - "@v1/nuucognition/session/bc46a021-0baf-485c-9f26-a6a140d805e9#flint/nuu-flint"
   - "@v1/nuucognition/session/05c2d8ce-2f6d-4136-849f-cd3b89a9a26e#flint/nuu-orbh"
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
+  - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
 orbh-fleet:
   - kinship-1020
   - objects-finder-1105
@@ -41,7 +42,7 @@ Run `flint orbh --help`, `flint orbh <cmd> --help`, and group help for the autho
 |------|--------------------|
 | [[dev-knw-foh-profiles]] | Exact `runtime/profile` selection, the default target list, and the machine config |
 | [[dev-knw-foh-coordination]] | Peers, collected subagents, turn-correlated results, messages, rooms, and intervention |
-| [[dev-knw-foh-page]] | Page, the one-shot pager and wake delivery, procedures, jobs, group barriers, scheduled wakes |
+| [[dev-knw-foh-page]] | Page, managed delivery and wake delivery, the delivery modes, procedures, jobs, group barriers, scheduled wakes |
 | [[dev-knw-foh-machinery]] | Stations, cron sessions, workers, procedures, workflow chaining, updates, approvals, `improve` |
 | [[dev-knw-foh-internals]] | Orb spool and store layout, lifecycle derivation, result streams, delivery slices, spaces, bundles, and repair |
 | [[dev-knw-foh-orchestrator]] | Delegation shapes, recursive managers, and the orchestrator's supervisor/reaper/wake-engine role |
@@ -169,8 +170,8 @@ flint orbh launch <target> --no-chat …                     # Start a session w
 ```
 
 - **The slice.** The conversation is the slice `core:chat` of the session: `state` (`on` or `off`; absent: on) and `messages` (the newest 200, oldest first). A message has `id`, `dir` (`in` from a person, `out` from the agent), `at` (milliseconds), `text`, `from` (`{ id, name }` of the person, for `in`), and `seenAt` (milliseconds, for `in`). The NUU client reads this slice from the snapshot of the session.
-- **The delivery.** One locked write adds the `in` message to `core:chat` and one record to the inbox: the id `chat-<id>`, the sender `chat`, and `delivered: false`. So the wake, the wake digest, the pager, and the managed delivery carry it with no new path. A second delivery of the same id writes nothing. The text of the record is complete on its own, with the absolute answer command: an agent whose `flint` has no `chat` verb can still answer.
-- **Seen.** An `in` message is seen when it has `seenAt`, or when its inbox record is delivered. Each point that delivers an inbox record also sets `seenAt`: the Page, the pager, the managed delivery, the wake, the message sweep, and `chat read`.
+- **The delivery.** One locked write adds the `in` message to `core:chat` and one record to the inbox: the id `chat-<id>`, the sender `chat`, and `delivered: false`. So the wake, the wake digest, and the managed delivery carry it with no new path. A second delivery of the same id writes nothing. The text of the record is complete on its own, with the absolute answer command: an agent whose `flint` has no `chat` verb can still answer.
+- **Seen.** An `in` message is seen when it has `seenAt`, or when its inbox record is delivered. Each point that delivers an inbox record also sets `seenAt`: the Page, the managed delivery, the wake, the message sweep, and `chat read`.
 - **The priority.** The Page shows the block `CHAT` first after the header, and the INBOX does not show the chat records again. The INBOX shows the notices of `orbh:objects` before the other messages. The wake digest shows chat, then the notices of objects, then the rest.
 - **No interrupt.** A chat message does not stop a run that works. The agent sees it at its next step boundary. A headless session that waits gets a wake at once.
 - **Refusals.** A session with its chat off refuses a message with `chat-off`; a session that ended refuses with `session-ended`. `chat send` refuses when the chat is off.
@@ -369,7 +370,7 @@ flint orbh session await --list
 flint orbh session await <eventType> [--filter <key=value>] [--timeout <seconds>]
 ```
 
-It requires the standalone Orbh server (`flint orbh server start|stop|status`, operator-facing). Use Page/pager delivery for ordinary session coordination.
+It requires the standalone Orbh server (`flint orbh server start|stop|status`, operator-facing). Use the Page and managed delivery for ordinary session coordination.
 
 ## Results and Collection
 
@@ -400,7 +401,7 @@ flint orbh reclaim <id> [--json]
 
 | Verb | Meaning |
 |------|---------|
-| `close` | Terminal finished + closed retention; terminates the harness, closes the bound Obsidian terminal tab, and clears any pager lease. |
+| `close` | Terminal finished + closed retention; terminates the harness, and closes the bound Obsidian terminal tab. |
 | `park` | Legacy await spelling; awaiting/parked retention, woken by the orchestrator sweep. Terminates the harness, then closes the bound Obsidian terminal tab (`--no-leaf` keeps the pane open at a shell prompt). `--until-group` adds the all-terminal job-group condition to the standard wake set, and `--barrier-timeout` force-resolves it (`session return --await --until-group` accepts it too). Takes a session id, so an operator or a tool such as Strike can park a session from outside. |
 | `discard` | Tombstones the entry, records abandonment, terminates the harness, then closes the bound Obsidian terminal tab. |
 | `end` / `x` | Finishes, closes/terminates, and tears down terminal obligations. It does not promote the spool: sessions are born in `local` and stay there. |
@@ -658,16 +659,18 @@ flint orbh lane focus <lane>
 - A lane is a managed session of its orchestrator (the placement `managed`, `via lane`). `--orchestrator <session>` lets a person with no session run `add`, `assign`, and `done`. A session can give only itself as `--orchestrator`.
 - The refusal codes: `lane-needs-session`, `lane-needs-obsidian`, `lane-no-obsidian-manager`, `lane-old-obsidian-plugin`, `lane-launch-failed`, `lane-session-missing`, `lane-none-idle`, `lane-busy`, `lane-ended`, `lane-not-orchestrator`, `lane-in-lane`, `lane-no-lanes`, `lane-not-found`, `lane-changed`, `lane-party-taken`, `lane-party-closed`.
 
-## Page, Pager, and List Hygiene
+## Page, Page Status, and List Hygiene
 
 ```bash
 flint orbh page
-flint orbh page arm [id] [--max-wait <seconds>]
+flint orbh page status [id] [--json]
 flint orbh list [--print] [--wide] [--subagents] [--json] [-a|--all] [-s|--stats] [--detached] [--fleet <handle>]
 flint orbh list --status awaiting
 ```
 
-`page arm` is a **one-shot, run-scoped pager**, not an attach to anything standing. Run it through background execution during a live turn; it exits with a full Page render on the first Page-worthy event, and you re-arm if latency still matters. It expires after 2 h on an unattended session (`ORBH_PAGE_ARM_TTL_SECONDS`; unbounded for interactive), and `--max-wait <seconds>` bounds *your* latency instead — at the deadline it emits a heartbeat render and exits rather than erroring. Recognisable exits: `page arm already active for this session (pid N); not starting a second` (a second arm on the same run, correct rather than an error), `page arm superseded by a newer arm`, `page arm expired — re-arm with flint orbh page arm`, and `session ended — pager exiting` (do not arm again). Between turns, an awaiting session needs no pager at all: the machine orchestrator sweep owns that delivery. Full model in [[dev-knw-foh-page]].
+`page status` prints how a Page reaches the session, and it consumes no event. Its `MODE` line is `managed` (the manager submits Pages through the harness connection), `held` (a compaction hold suspends delivery), or `unmanaged` (events wait for the next Page read or turn boundary). It also shows the hold, the link, the last event, and a pending Page. `--json` gives the mode as `deliveryMode`; an unmanaged live session has the reason `no-harness-connection`, `agentNotification` is `structured-transport` or `none`, and the JSON has no field `lease`.
+
+`flint orbh page arm` is removed (NUU Orbh Task 777). It refuses with the code `page-arm-removed`, writes nothing, exits non-zero, and names the next command `flint orbh page`. A live session gets its Pages through managed delivery, and an unmanaged session reads `flint orbh page` at each seam. Between turns, the machine orchestrator sweep wakes an awaiting session. Full model in [[dev-knw-foh-page]].
 
 `list` and `active` **open a cockpit in a TTY** (`flint orbh v [--view live|live2|all|parked|usage|wisps|steps]` opens it directly, and `flint orbh --orb-root <store> v --view live2` opens it on another store; the tab Live V2 is the second tab, with an order that the person sets and the relation actions: [[dev-knw-foh-placement]] § The Tab Live V2 of the Cockpit); `--print` is the static table and `--json` the machine-readable form — and `--json` is *the default when invoked from inside an Orbh session*, so a script that expects a table must pass `--print`. `list` renders dispatch trees by default (`--subagents` flattens them) and gives awaiting sessions their own section with duration and last-woken provenance. A session that is still `awaiting` past `ORBH_AWAITING_DORMANCY_DAYS` (default 7) shows `⚠ awaiting Nd with no activity — consider retiring`; a station-bound session is exempt, and a session that left `awaiting` shows no hint.
 

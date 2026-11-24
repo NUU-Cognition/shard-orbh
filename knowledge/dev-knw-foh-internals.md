@@ -1,11 +1,13 @@
 ---
-description: "Session internals — Orb store layout and spools, five-state lifecycle, turns/results, collector correlation, pager and delivery slices, spaces, bundles, and repair"
+description: "Session internals — Orb store layout and spools, five-state lifecycle, turns/results, collector correlation, the delivery slices, spaces, bundles, and repair"
 orbh-sessions:
   - "[[d1f03280-e10d-413f-a040-70c3a84feb66]]"
   - "[[25f11f9b-67f7-46e6-ad6d-3089b3131066]]"
   - "[[0a96d4be-c368-430e-84a6-3ba0366bc6f8]]"
   - "[[09eafad7-61d5-4654-a0fe-b703803c366b]]"
   - "[[79de8b0a-567e-459f-a720-182c53f09b46]]"
+orb:
+  - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
 ---
 
 # Knowledge: Orbh Session Internals
@@ -77,21 +79,19 @@ Collectors record an anchor `{initiatedRunId, startedAt}` and find the first res
 
 This prevents await/park and crash/re-prompt transitions from impersonating a result. Kill is different: it records abandonment, so the collector resolves as `abandoned`. Live collector stamps live in `core:dispatches`, alongside `core:dispatch-obligations` and `core:dispatch-claims`; they drive fan-out caps and keep interactive managers visibly working.
 
-## Pager and Wake-Delivery Internals
+## Page-Delivery and Wake-Delivery Internals
 
-There is no per-session waiter process and no session-lifetime lease.
+There is no per-session waiter process, no shell pager, and no lease.
 
-**`core:page-arm/lease`** is written *only* by a running `flint orbh page arm` process, as exactly `{ pid, runId, machineId, armedAt }`. No boot-id or process-start fields are written on any platform — the lease record type still declares them as optional, but nothing populates them. `runId` is load-bearing rather than legacy: it powers the one-arm self-guard (a second arm for the same live run no-ops), supersession detection (an arm whose durable lease stops matching its own exits `superseded`), and context-advisory autofire eligibility. Because the lease is run-scoped by construction, it appears only on `working` spools and is cleared on the arm's exit, on session end, on run finalization for interactive/terminal sessions, and on mode switch, close, discard, abandon, and park-for-interactive.
+**`core:page-arm`** keeps its name from the removed shell pager (`flint orbh page arm`, removed by NUU Orbh Task 777). The slice has two live keys: `held` — the compaction hold of delivery, taken by `compact start` and released by `compact finish`, `compact abort`, or any turn-ending `session return` — and `context-advisory-run`, which marks the run whose 80% context advisory has already fired. A spool from before the removal can also hold a key `lease` (`{ pid, runId, machineId, armedAt }`). It is inert data: no code reads it or writes it, and no spool needs a migration.
 
-Two sibling keys share the slice: `held` — the compaction pager hold, taken by `compact start` and released by `compact finish`, `compact abort`, or any turn-ending `session return` — and `context-advisory-run`, which marks the run whose 80% context advisory has already fired.
-
-**`core:waiter-state/delivery`** is the durable delivery cursor, and it is what makes arm → fire → re-arm lossless. Its shape is `{ terminalJobIds, deliveredChildResultRunIds, deliveredNoticeIds, deliveredStationItemIds, pendingRequestIds, answeredRequestIds, barrier, roomCursors }`. Note `deliveredStationItemIds`: **station items are a first-class wake source**, so a station-bound session is woken by queued work like any other event ([[dev-knw-foh-machinery]]).
+**`core:waiter-state/delivery`** is the durable delivery cursor, and it is what makes delivery lossless: a cursor moves only when a Page is rendered and delivered. Its shape is `{ terminalJobIds, deliveredChildResultRunIds, deliveredNoticeIds, deliveredStationItemIds, pendingRequestIds, answeredRequestIds, barrier, roomCursors }`. Note `deliveredStationItemIds`: **station items are a first-class wake source**, so a station-bound session is woken by queued work like any other event ([[dev-knw-foh-machinery]]).
 
 **`core:event-delivery`** is the managed-delivery family, written by the Page pump of a manager that holds a harness event connection (interactive Codex and Claude, unattended Claude since Task 682, unattended Muse since Task 692, and unattended Codex on the Orbh Codex host since Task 702). Three keys, three questions: `connection` is the health of the link (`{ version: 2, runId, nativeSessionId, endpoint, pid, machineId, link, attachedAt?, changedAt, verifiedAt, error? }`, with `link` one of `connecting | attaching | connected | held | error | closed`); `receipt` is the outcome of the last Page (`{ version: 2, eventId, outcome: accepted | uncertain, at, source, evidence?: transport | transcript | operator, readAt?, nativeTurnId?, error? }`); `pending` is the one Page on its way, written once with `submitted: true` right before the transport call and cleared after the receipt and the cursor advance. One delivery is four events. `endpoint` is rewritten after attach, `changedAt` moves with `link`, and `verifiedAt` moves on a successful check at most every five minutes. A version 1 record (`status`, `checkedAt`) still reads. `flint orbh timeline` renders all of this under the `delivery` class.
 
-**The delivery mode** (`page status` `MODE`) is computed across these slices: `held` from the compaction hold, `managed` from a live `connection` record (current run, this machine, live manager pid, link not `error` or `closed`), `shell-pager` from a live page-arm lease, else `unleased`. The four slices are one family with two legacy names: there is no waiter process behind `core:waiter-state`, and the compaction hold under `core:page-arm/held` is not an arm. The keys keep their names because a live orchestrator on older code reads the cursor; `core:waiter-attach` was dead code and was removed in Task 682.
+**The delivery mode** (`page status` `MODE`) is computed across these slices: `held` from the compaction hold, `managed` from a live `connection` record (current run, this machine, live manager pid, link not `error` or `closed`), else `unmanaged` (events wait for the next Page read or turn boundary). The slices are one family with two legacy names: there is no waiter process behind `core:waiter-state`, and the compaction hold under `core:page-arm/held` is not an arm. The keys keep their names because a live orchestrator on older code reads the cursor; `core:waiter-attach` was dead code and was removed in Task 682.
 
-Delivery to an awaiting session is owned by the machine orchestrator's awaiting-wake sweep, which refuses sessions that are no longer awaiting, are interactive, or are compacting, and defers to any live `page-arm` lease (including one held by another machine). See [[dev-knw-foh-orchestrator]] for the sweep inventory and cadences.
+Delivery to an awaiting session is owned by the machine orchestrator's awaiting-wake sweep, which refuses sessions that are no longer awaiting, are interactive, or are compacting. An old `lease` value in a spool does not stop a wake. See [[dev-knw-foh-orchestrator]] for the sweep inventory and cadences.
 
 ## Ancestry and Safety Caps
 
@@ -119,7 +119,7 @@ flint orbh import <bundleDir> [--force] [--account <name>] [--cwd <dir>]   # ful
 
 A bundle is a plain directory, not an archive: `bundle.json` (manifest, sha256 per file), `native/` (raw harness files for EVERY native session id across the session's runs — a compacted session has one per thread), `transcript.md`, and `orb/` (the spool event bundle: events, blobs, snapshot, plus `spool-scratch/` carrying agent-written scratch files such as compaction handoffs). Credentials never enter a bundle. Default destination: `<cwd>/.orbh/bundles/<runtime>-<nativeId>`.
 
-`restore` lands only the `native/` half and forks the native session; it does not register an Orbh session. `import` is the cross-machine path (Task 655): it lands the `orb/` spool in this machine's local space under the SAME session id, writes the id→spool index entry, stamps a divergent identity from the manifest, clears foreign page-arm state, records an `imported` fact in `core:transfers`, re-pins the session to a THIS-machine account (`--account <name>`, else the same-name match against the pinned account), and restores the native files into that account's home without fork semantics — identical files skip by sha256, differing files refuse without `--force`. Every refusal fires before the first store write. A session id that already exists here refuses; `--force` replaces only a live spool at the bundle's own coordinates.
+`restore` lands only the `native/` half and forks the native session; it does not register an Orbh session. `import` is the cross-machine path (Task 655): it lands the `orb/` spool in this machine's local space under the SAME session id, writes the id→spool index entry, stamps a divergent identity from the manifest, clears the foreign state of the slice `core:page-arm` (the delivery hold and the advisory key), records an `imported` fact in `core:transfers`, re-pins the session to a THIS-machine account (`--account <name>`, else the same-name match against the pinned account), and restores the native files into that account's home without fork semantics — identical files skip by sha256, differing files refuse without `--force`. Every refusal fires before the first store write. A session id that already exists here refuses; `--force` replaces only a live spool at the bundle's own coordinates.
 
 Semantics are copy, not move: work a session on one machine at a time — two diverged copies have no merge. Save after the session waits or finishes; an imported `working` run names a foreign dead pid until `reconcile` settles it. Machine to machine: `save <id> -o <dir>`, ship the folder, `import <dir>` on the other side, then `resume <id>`. The target account must already be signed in there (`auth` is separate; bundles carry the conversation, never the credential).
 

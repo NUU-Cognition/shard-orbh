@@ -10,6 +10,7 @@ orbh-sessions:
   - "[[78241877-1d07-40de-882e-06a58eb86e19]]"
 orb:
   - "@v1/nuucognition/session/9dec72c8-9976-4f52-a467-adc0f1647f4d#flint/nuu-orbh"
+  - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
 ---
 
 # Knowledge: Orbh Orchestration
@@ -195,7 +196,7 @@ The per-machine orchestrator provides supervision, recovery and wake delivery â€
 | 10 | account-usage | 60 s | Starts the usage refresh of the accounts of the fallback lists in the background. |
 | 11 | account-switch | 60 s | Moves a headless session that stopped on a provider limit to a good account of the fallback list (only with a list and `autoMigrate` on). |
 | 12 | limit-resume | each tick | Clears the limit wake of a limited child whose parent is gone or dispatched the same work again, so that step 13 does not resume it. |
-| 13 | **awaiting-wake** | each tick; 6 s settling grace for a message, a barrier, and the other facts; no grace for a due scheduled wake | The wake engine. Resumes an `awaiting` session with one coalesced digest for messages, child results, group-barrier completion, station items, due scheduled wakes (`--wake-at`), terminal jobs, notices, and request and room activity. Skips a session with a live `page arm` lease or a lease of another machine. A change gate skips a session whose spool, children, and rooms did not change since a pass that found no wake. |
+| 13 | **awaiting-wake** | each tick; 6 s settling grace for a message, a barrier, and the other facts; no grace for a due scheduled wake | The wake engine. Resumes an `awaiting` session with one coalesced digest for messages, child results, group-barrier completion, station items, due scheduled wakes (`--wake-at`), terminal jobs, notices, and request and room activity. A change gate skips a session whose spool, children, and rooms did not change since a pass that found no wake. |
 | 14 | dispatch | each tick | Clears stale dispatch stamps and the dispatch ledger (obligations, claims, children) that a dead collector or a Page delivery left. These writes are not wakes. |
 | 15 | awaiting-dormancy | 1 h | Marks an awaiting session with no wake source for 30 days (the default) as dormant. A message or another wake source restores it. |
 | 16 | station-ensure | 60 s | Triggers a station with queued work and no live bound session, under a locked claim. |
@@ -218,4 +219,4 @@ flint orbh orchestrator restart             # hand off to a successor that loads
 flint orbh orchestrator reap [--json]
 ```
 
-See [[dev-knw-foh-fleets]] for declared fleets, [[dev-knw-foh-coordination]] for the full command surface, [[dev-knw-foh-page]] for the pager, jobs and barriers, [[dev-knw-foh-machinery]] for stations/cron/workers/workflows, and [[dev-knw-foh-profiles]] for live targets.
+See [[dev-knw-foh-fleets]] for declared fleets, [[dev-knw-foh-coordination]] for the full command surface, [[dev-knw-foh-page]] for Page delivery, jobs and barriers, [[dev-knw-foh-machinery]] for stations/cron/workers/workflows, and [[dev-knw-foh-profiles]] for live targets.

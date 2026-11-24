@@ -1,5 +1,5 @@
 ---
-description: "The Page family — introspection, the one-shot pager and wake delivery, the Page after a compaction of the harness, the KERNEL line of the Orbh kernel, the KIN and PARTY lines, the PLACE line and the MANAGED block with the placement notices, the INVOCATIONS block of shard invocations, the OBJECTS block with its holds and uses, the object finder panel of the TUI (Ctrl-] then f, O in the cockpit, Ctrl-O in the launch prompt), awaiting hygiene, procedures, background jobs, group barriers, and scheduled wakes"
+description: "The Page family — introspection, managed delivery and wake delivery, the Page after a compaction of the harness, the KERNEL line of the Orbh kernel, the KIN and PARTY lines, the PLACE line and the MANAGED block with the placement notices, the INVOCATIONS block of shard invocations, the OBJECTS block with its holds and uses, the object finder panel of the TUI (Ctrl-] then f, O in the cockpit, Ctrl-O in the launch prompt), awaiting hygiene, procedures, background jobs, group barriers, and scheduled wakes"
 orbh-sessions:
   - "[[d1f03280-e10d-413f-a040-70c3a84feb66]]"
   - "[[521efa86-61d9-4156-92ba-c40ef56d9e3d]]"
@@ -21,6 +21,7 @@ orb:
   - "@v1/nuucognition/session/05c2d8ce-2f6d-4136-849f-cd3b89a9a26e#flint/nuu-orbh"
   - "@v1/nuucognition/session/50a65c2c-ef66-4d5e-aad0-44012566be61#flint/nuu-orbh"
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
+  - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
 orbh-fleet:
   - kinship-1020
   - objects-finder-1105
@@ -28,7 +29,7 @@ orbh-fleet:
   - placement-1123
 ---
 
-# Knowledge: The Page, Pager, Jobs & Procedures
+# Knowledge: The Page, Page Delivery, Jobs & Procedures
 
 The Page is your session's on-demand introspection surface. It combines core and shard Page functions over the durable session store. Read it at meaningful seams: first action on resume, before ending a long turn, after a subagent batch, at procedure boundaries. Act on `⚠` lines.
 
@@ -38,30 +39,38 @@ flint orbh page <id>                          # Read-only observer view of anoth
 flint orbh page --raw                         # Label each function's output by id
 flint orbh page --no-mutate                   # Force a read-only self render
 flint orbh page run <source>/<name> [args…]   # Invoke one Page function
-flint orbh page arm [id] [--max-wait <s>]     # One-shot pager; use background execution
+flint orbh page status [id] [--json]          # The delivery mode (MODE), the hold, the link, and the last event
 ```
 
-## The Pager and Wake Delivery
+## Page Delivery and Wake Delivery
 
-There is no standing waiter process. Delivery has exactly two paths, and which one is live depends on whether your turn is running.
+There is no standing waiter process, and there is no shell pager. Delivery has exactly two paths, and which one is live depends on whether your turn is running.
 
-**During a live turn — managed delivery or the pager.** Run `flint orbh page status` first. `MODE managed` means the manager holds a harness event connection and submits every Page to you as native tool output (Codex through the App Server, Claude through its inbox socket, Muse through its host; interactive and headless alike since Task 682, and headless Codex through the Orbh Codex host since Task 702 unless `ORBH_EVENT_DELIVERY=off` keeps it on `codex exec`): do not arm a shell pager. In any other mode, run `flint orbh page arm` through your harness's background execution. It is a one-shot long-poll owned by your *current run*: it claims a run-scoped lease in `core:page-arm`, watches your spool, and exits with a full Page render the moment a message, terminal job, child result, request answer, room event, station item, group-barrier completion, due scheduled wake, or 80% context advisory lands. Your harness surfaces that as a background-task notification. It fires once — arm again after it fires while latency matters. It expires after 2 h by default (`ORBH_PAGE_ARM_TTL_SECONDS`; unbounded for interactive sessions), and exits early with `page arm superseded by a newer arm` or `session ended — pager exiting`. If it says the latter, or you are about to return, do not arm again. A second arm for the same run is refused as `page arm already active for this session (pid N); not starting a second` — that is correct, not an error.
+**During a live turn — managed delivery.** Run `flint orbh page status` first. `MODE managed` means the manager holds a harness event connection and submits every Page to you as native tool output (Codex through the App Server, Claude through its inbox socket, Muse through its host; interactive and headless alike since Task 682, and headless Codex through the Orbh Codex host since Task 702 unless `ORBH_EVENT_DELIVERY=off` keeps it on `codex exec`). A busy session takes the Page between tool calls, and an idle session starts a turn on it. You start no background task for delivery.
 
-`--max-wait <seconds>` bounds *your* latency rather than the pager's usefulness: at the deadline it emits a heartbeat Page render and exits instead of erroring. Omit it to wait until the TTL.
+**The delivery modes.** `flint orbh page status` prints one of three modes on its `MODE` line, and `--json` gives the same word as `deliveryMode`:
+
+| Mode | Meaning |
+|---|---|
+| `managed` | A live harness connection submits Pages. |
+| `held` | A compaction hold suspends delivery (from `compact start` to `compact finish`). |
+| `unmanaged` | No harness connection is live. Events wait for the next Page read or turn boundary. |
+
+**`flint orbh page arm` is removed** (NUU Orbh Task 777). It refuses with the code `page-arm-removed`, writes nothing, exits non-zero, and names the next command `flint orbh page`. A session that started with an older launch prompt gets this refusal: read `flint orbh page`, and do not run the verb again.
 
 **What the manager sends.** In `MODE managed`, the manager sends a Page in these cases:
 
-1. **A wake.** A Page-worthy event lands: the same events that end `page arm`.
+1. **A wake.** A Page-worthy event lands: a message, a terminal job, a child result, a request answer, a room event, a station item, a group-barrier completion, or a due scheduled wake.
 2. **The context advisory.** The context of the run is at 80% or more. The manager sends this Page one time for each run.
 3. **A compaction of the harness.** The harness replaced its context in place, for example Claude Code at the limit of its context or after `/compact`. The manager sends one Page after each such compaction. Its first line is `Context compacted: this is your Page. Read INVOCATIONS to continue where you are.` (or `… Read it to continue where you are.` when the Page has no INVOCATIONS block). Read the Page first, then continue from its `read:` and `next:` lines. See [[dev-knw-foh-compaction]].
-4. **A party notice to a working session.** The session works, and it has a party notice that no Page showed yet. This reason is only for a working session: the orchestrator sweep and the pager never wake an awaiting session for a party notice. The manager reads the session again before each send and each retry. When the session no longer works (for example, it returned with `--await`), the manager does not send that Page, and the notice stays pending. See § The KIN and PARTY Lines.
+4. **A party notice to a working session.** The session works, and it has a party notice that no Page showed yet. This reason is only for a working session: the orchestrator sweep never wakes an awaiting session for a party notice. The manager reads the session again before each send and each retry. When the session no longer works (for example, it returned with `--await`), the manager does not send that Page, and the notice stays pending. See § The KIN and PARTY Lines.
 5. **A placement notice to a working session.** The same rule as a party notice, for a placement notice that no Page showed yet. See § The PLACE Line and the MANAGED Block.
 
-The manager never sends a Page while the pager is held (from `compact start` to `compact finish`). An Orbh compaction thus gets no Page from the manager: the relaunched context reads the Page itself. A harness that writes no compaction record (for example Grok, Kimi, or Cursor) gets no Page after its compaction. When no Page comes, run `flint orbh page` yourself.
+The manager never sends a Page while delivery is held (from `compact start` to `compact finish`). An Orbh compaction thus gets no Page from the manager: the relaunched context reads the Page itself. A harness that writes no compaction record (for example Grok, Kimi, or Cursor) gets no Page after its compaction. When no Page comes, run `flint orbh page` yourself.
 
-**With no arm on a working turn, nothing is watching you.** Events are not held by any process; they accumulate as durable spool state and surface at your next Page read or at your turn boundary. A missed re-arm costs latency, never events: the delivery cursor lives in `core:waiter-state` and only advances when a Page is actually rendered.
+**`MODE unmanaged` — nothing pushes a Page to you.** The session has no live harness connection: its runtime has none (Grok, Kimi, Cursor, Droid, and the interactive sessions of Hermes and Muse), `ORBH_EVENT_DELIVERY=off` is set, or the connection failed. Events are not held by any process; they accumulate as durable spool state and surface at your next Page read or at your turn boundary. No event is lost: the delivery cursor lives in `core:waiter-state` and only advances when a Page is actually rendered. Read `flint orbh page` at each seam of a long turn. The 80% context advisory also comes at that Page read. An idle interactive session with no connection sees nothing until a person types in it, because the orchestrator wakes no interactive session.
 
-**Between turns and while awaiting — the machine orchestrator.** Once your turn ends and the session is `awaiting`, the machine-wide Orbh orchestrator sweep owns delivery. Its business sweeps run about every 15 s (the 1 s loop underneath is only supervision heartbeat), it waits ~6 s for a wake fact to settle, then coalesces everything pending into one digest and resumes you with it as a new turn's prompt. Overdue scheduled wakes get a second retry net every 15 s. The sweep steps aside for any session holding a live `page arm` lease, so the two paths never double-deliver. Awaiting is therefore the only headless self-pacing primitive: `return --await` and let the sweep wake you.
+**Between turns and while awaiting — the machine orchestrator.** Once your turn ends and the session is `awaiting`, the machine-wide Orbh orchestrator sweep owns delivery. Its business sweeps run about every 15 s (the 1 s loop underneath is only supervision heartbeat), it waits ~6 s for a wake fact to settle, then coalesces everything pending into one digest and resumes you with it as a new turn's prompt. Overdue scheduled wakes get a second retry net every 15 s. Awaiting is therefore the only headless self-pacing primitive: `return --await` and let the sweep wake you.
 
 ### Waiting Inside a Turn
 
@@ -81,9 +90,8 @@ Do not use these forms:
 
 ## Hygiene and Awaiting Surfaces
 
-- On an unattached working headless turn the Page shows `⚠ paging not armed — mid-turn delivery is delayed; run 'flint orbh page arm' in the background when latency matters (the orchestrator sweep owns between-turn wake delivery)`. Arm if you are coordinating live; ignore it on a heads-down turn. There is no such warning while awaiting — that state needs no pager.
-- `⚠ long gap since last self-check (Nm) — re-read the Page at the next seam` means exactly that: read the Page.
-- `PAGER  held for compaction since …` means `compact start` suspended paging on purpose. `compact finish`, `compact abort`, or any alternate turn-ending `session return` releases it, and nothing is lost while held — a later arm resumes from the same durable cursor. See [[dev-knw-foh-compaction]].
+- The Page of a managed session shows `DELIVERY managed · <link>`. The Page of an unmanaged session shows `DELIVERY unmanaged · events wait for the next Page read or turn boundary`: read the Page at each seam.
+- `HOLD  delivery held for compaction since …` means `compact start` suspended delivery on purpose. `compact finish`, `compact abort`, or any alternate turn-ending `session return` releases it, and nothing is lost while held — delivery resumes from the same durable cursor. See [[dev-knw-foh-compaction]].
 - An awaiting Page renders `AWAITING since … · last woken by …`, derived from durable events.
 - `flint orbh list` has a dedicated **Awaiting** section with awaiting duration and last-woken source; dispatch children are trees by default.
 - A session that is still `awaiting` beyond `ORBH_AWAITING_DORMANCY_DAYS` (default 7) shows `⚠ awaiting Nd with no activity — consider retiring`. A station-bound session is exempt.

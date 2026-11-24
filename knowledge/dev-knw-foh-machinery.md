@@ -7,6 +7,7 @@ orbh-sessions:
   - "[[7becb153-fc6a-4037-a359-23744241a409]]"
 orb:
   - "@v1/nuucognition/session/9dec72c8-9976-4f52-a467-adc0f1647f4d#flint/nuu-orbh"
+  - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
 ---
 
 # Knowledge: Durable Orbh Machinery
@@ -195,7 +196,7 @@ Updates are appended to your session spool and mirrored outward on a ~60 s coale
 ## Where to go next
 
 - Turn dispositions, `--wake-at`, `--until-group`, global store flags: [[dev-knw-foh-cli]]
-- The pager, wake delivery, jobs and barriers: [[dev-knw-foh-page]]
+- Page delivery, wake delivery, jobs and barriers: [[dev-knw-foh-page]]
 - Peers, subagents, messages, rooms, `peek`/`timeline`/`switch`/`fork`: [[dev-knw-foh-coordination]]
 - Delegation shapes and the orchestrator sweeps that drive stations and cron: [[dev-knw-foh-orchestrator]]
 - Slices, store layout and maintenance: [[dev-knw-foh-internals]]

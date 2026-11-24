@@ -13,6 +13,7 @@ orbh-sessions:
 orb:
   - "@v1/nuucognition/session/9010418b-f6be-418d-8b5c-95dfff830c8a#flint/nuu-orbh"
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
+  - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
 orbh-fleet: placement-1123
 ---
 
@@ -163,7 +164,7 @@ Messages are durable Page-worthy events.
 
 - A headless/subagent target in `awaiting` wakes on **any** message. `--wake` is unnecessary and produces an informative no-op notice.
 - Interactive parked sessions retain the legacy `--wake` behavior.
-- A working target with an armed pager gets it immediately; with no arm, nothing holds it — the message stays durable and surfaces at the target's next Page read or turn boundary.
+- A working target with managed delivery gets it as a pushed Page. A working target that is unmanaged gets no push: the message stays durable and surfaces at the target's next Page read or turn boundary. An idle interactive target that is unmanaged sees nothing until a person types in it.
 - `--revive` remains the explicit resurrection flag for ended sessions.
 - A durable orb agent is addressable by name: `flint orbh message send agent:<name> "<text>"`.
 

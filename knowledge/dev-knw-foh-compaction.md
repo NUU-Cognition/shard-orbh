@@ -12,6 +12,7 @@ orb:
   - "@v1/nuucognition/session/9010418b-f6be-418d-8b5c-95dfff830c8a#flint/nuu-orbh"
   - "@v1/nuucognition/session/9dec72c8-9976-4f52-a467-adc0f1647f4d#flint/nuu-orbh"
   - "@v1/nuucognition/session/05c2d8ce-2f6d-4136-849f-cd3b89a9a26e#flint/nuu-orbh"
+  - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
 orbh-fleet: orbh-kernel-763
 ---
 
@@ -23,7 +24,7 @@ Compaction replaces the **context, not the identity**. The session is the durabl
 
 ## Occupancy: the Page CONTEXT line is the source of truth
 
-Read occupancy from the **`CONTEXT` line of your Page** — `flint orbh page`, or any `page arm` delivery. It reports `used / max (pct%)` from the live transcript. Do not invent alternate token accounting. An armed pager autofires an advisory at ≥ 80%.
+Read occupancy from the **`CONTEXT` line of your Page** — `flint orbh page`, or any pushed Page. It reports `used / max (pct%)` from the live transcript. Do not invent alternate token accounting. Managed delivery pushes an advisory at ≥ 80%, one time for each run. An unmanaged session sees the advisory at its next Page read.
 
 `flint orbh context [id] [--json]` reads the same number directly. It self-targets via `ORBH_SESSION_ID` and neither renders nor mutates the Page, which makes it the cheap poll for the 80% threshold when you only want occupancy and not a full Page render.
 
@@ -36,10 +37,10 @@ Compaction spans two contexts, so it takes three verbs — two on the way out, o
 
 At **≥ 80% occupancy** (or clearly approaching it on a long turn):
 
-1. **`flint orbh compact start`.** Prints the `HANDOFF_ARTIFACT_V1` contract with `purpose: compact`, `writtenBy: self`, and `source: <this session>`, the exact absolute path to write your handoff to (inside your spool's `scratch/`), and your live Page so you write OPEN OBLIGATIONS from durable state rather than memory. It **records no intent, takes no claim, and kills nothing** — it is re-runnable and safe. Its one durable effect is to **hold the pager**, which is also what marks the session `[Compacting...]`.
+1. **`flint orbh compact start`.** Prints the `HANDOFF_ARTIFACT_V1` contract with `purpose: compact`, `writtenBy: self`, and `source: <this session>`, the exact absolute path to write your handoff to (inside your spool's `scratch/`), and your live Page so you write OPEN OBLIGATIONS from durable state rather than memory. It **records no intent, takes no claim, and kills nothing** — it is re-runnable and safe. Its one durable effect is to **hold delivery**, which is also what marks the session `[Compacting...]`.
 2. **Write the handoff** to that exact path, with your own tools. No size limit, no shell quoting — it is a file.
 3. **`flint orbh compact handoff`.** The handoff path is convention, so the verb needs no argument for it. It validates the handoff **while you are still alive**, then ends this context and relaunches the same session pointed at what you wrote. It is a **turn-ending verb**, a sibling of `return`. Do not plan work after it; there is no after. Its two optional flags are the only way to change what the fresh run comes up as — see [[#Compacting into a different profile]].
-4. **`flint orbh compact finish`** — run by the **relaunched context**, not by you. Once it has read the handoff and every path in the FILES list, it runs `finish` to declare the compaction over: the `[Compacting...]` marker clears and the pager hold releases, together.
+4. **`flint orbh compact finish`** — run by the **relaunched context**, not by you. Once it has read the handoff and every path in the FILES list, it runs `finish` to declare the compaction over: the `[Compacting...]` marker clears and the delivery hold releases, together.
 
 Changed your mind between `start` and `handoff`? **`flint orbh compact abort`** releases the hold. Ending the turn any other way (`return --finish` / `--await`) releases it automatically.
 
@@ -111,7 +112,7 @@ Use it when the work ahead has a different shape than the work behind: escalatin
 
 ## Compaction is visible: `[Compacting...]`
 
-From `compact start` until the relaunched context runs `compact finish`, every title surface prefixes the session with `[Compacting...]` — the pane title, `flint orbh list`, the cockpit, and Orbit. It is **derived, never stored**: the marker is the compaction pager hold read through `isSessionCompacting`. Nothing writes it into `session.title`, so a compaction that dies mid-flight cannot leave a polluted title behind.
+From `compact start` until the relaunched context runs `compact finish`, every title surface prefixes the session with `[Compacting...]` — the pane title, `flint orbh list`, the cockpit, and Orbit. It is **derived, never stored**: the marker is the compaction hold of delivery, read through `isSessionCompacting`. Nothing writes it into `session.title`, so a compaction that dies mid-flight cannot leave a polluted title behind.
 
 The window deliberately spans the relaunch. What a human wants to know is not "is a process being killed" — that takes about a second — but "is this session doing something other than my work", and that includes the successor's bootstrap, where a fresh context reads a handoff and every file it names before it can act. `finish` is the successor declaring that done, and it is the only thing that ends the window (besides `abort`, or ending the turn with `return`).
 
@@ -119,9 +120,9 @@ The window deliberately spans the relaunch. What a human wants to know is not "i
 
 One deliberate consequence: a successor that never runs `finish` leaves the marker up. That is the honest reading — it says a context relaunched and never confirmed it read its handoff, which is a failure worth seeing rather than hiding.
 
-## The pager is HELD, not lost
+## Delivery is HELD, not lost
 
-`compact start` **holds** the pager and terminates any live arm, so nothing interrupts the critical section — draft the handoff, die, and read yourself back into existence. Holding loses no events: the pager's wake baseline is the durable delivery cursor in `core:waiter-state`, which only advances when a page is actually rendered. Anything that lands while held is still pending. **Arming does not release the hold** — the relaunched context arms near the start of its bootstrap, and releasing there would end the critical section while it is still reading. `compact finish` releases it. The Page shows `PAGER held for compaction` while the hold is in place.
+`compact start` **holds** delivery, so nothing interrupts the critical section — draft the handoff, die, and read yourself back into existence. The manager sends no Page while the hold is in place. Holding loses no events: the wake baseline is the durable delivery cursor in `core:waiter-state`, which only advances when a Page is actually rendered. Anything that lands while held is still pending. **The relaunch does not release the hold** — the relaunched context is still reading at the start of its bootstrap, and a release there would end the critical section too early. `compact finish` releases it. The Page shows `HOLD  delivery held for compaction` while the hold is in place, and `flint orbh page status` reads `MODE held`.
 
 (`held` is deliberately not called "parked" — `retention: 'parked'` and the legacy `park` spelling of `return --await` already mean other things.)
 
@@ -142,7 +143,7 @@ There is **no operator-driven compaction**. `flint orbh session compact <id>` is
 
 ## The relaunched context's duty
 
-The relaunched run wakes with its **normal launch prompt, freshly composed** for its mode — a compacted session starts like any other session of its kind — followed by a compaction section naming the handoff path. Hard requirements: run `flint orbh page` first (this surfaces messages, job results, and notices that arrived during the relaunch window), then **read the handoff**, then **read every path in its FILES list directly before acting** — its GOAL to NEXT (or the SUMMARY of an old handoff) is orientation, not ground truth. Then run **`flint orbh compact finish`**: that is how the session stops reading `[Compacting...]` and gets its pager back. When it prints a `[kernel-state]` notice, the kernel of the session has its names: use them. Preserve and execute every OPEN OBLIGATION, then resume the duty. When the Page has an INVOCATIONS block, continue each open frame from its `read:` and `next:` lines. Run the collection command of each obligation, and compare the list with the `DISPATCHES` block of your Page. Collect an entry that the handoff does not list too.
+The relaunched run wakes with its **normal launch prompt, freshly composed** for its mode — a compacted session starts like any other session of its kind — followed by a compaction section naming the handoff path. Hard requirements: run `flint orbh page` first (this surfaces messages, job results, and notices that arrived during the relaunch window), then **read the handoff**, then **read every path in its FILES list directly before acting** — its GOAL to NEXT (or the SUMMARY of an old handoff) is orientation, not ground truth. Then run **`flint orbh compact finish`**: that is how the session stops reading `[Compacting...]` and gets its delivery back. When it prints a `[kernel-state]` notice, the kernel of the session has its names: use them. Preserve and execute every OPEN OBLIGATION, then resume the duty. When the Page has an INVOCATIONS block, continue each open frame from its `read:` and `next:` lines. Run the collection command of each obligation, and compare the list with the `DISPATCHES` block of your Page. Collect an entry that the handoff does not list too.
 
 ## Failure shape
 

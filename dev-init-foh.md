@@ -1,5 +1,5 @@
 ---
-description: "Orbh agent rules: turns and returns, the agent rules, pins, the pager and wake delivery, scratch and wisp memory, the Orbh kernel, identity, kinship, placement, and membership (with the place and hand verbs and reclaim), self-compaction, interface keys, human input, NUU Artifacts for HTML pages, and the map of the Orbh skills and knowledge"
+description: "Orbh agent rules: turns and returns, the agent rules, pins, Page delivery and wake delivery, scratch and wisp memory, the Orbh kernel, identity, kinship, placement, and membership (with the place and hand verbs and reclaim), self-compaction, interface keys, human input, NUU Artifacts for HTML pages, and the map of the Orbh skills and knowledge"
 orb:
   - "@v1/nuucognition/session/342542ae-e47b-4383-9837-13aaabc74c64#flint/nuu-orbh"
   - "@v1/nuucognition/session/df2c23ae-f402-4485-b1a3-bf5005470d4e#flint/nuu-orbh"
@@ -9,6 +9,7 @@ orb:
   - "@v1/nuucognition/session/05c2d8ce-2f6d-4136-849f-cd3b89a9a26e#flint/nuu-orbh"
   - "@v1/nuucognition/session/50a65c2c-ef66-4d5e-aad0-44012566be61#flint/nuu-orbh"
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
+  - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
 orbh-fleet:
   - kinship-1020
   - objects-finder-1105
@@ -73,17 +74,17 @@ flint helper pins remove "Mesh/Old Title.md"                    # Remove a pin b
 
 Use `add`, not `set`: `set` replaces the full list. Give each path relative to the Flint root, in quotes. The helper targets your session through `ORBH_SESSION_ID`. It accepts readable `.md`, `.markdown`, `.html`, and `.htm` files inside the Flint, and http and https links. It refuses a v1 address or a `nuu://` URI: add that object with `flint orbh objects add`. The full reference is "Session Pins" in [[knw-f-cli]].
 
-## The Pager and Wake Delivery
+## Page Delivery and Wake Delivery
 
 `flint orbh page` renders your session's introspection Page: procedures, unread coordination, jobs, awaiting provenance, CONTEXT occupancy, and hygiene warnings. Read it at meaningful seams: first action on resume, before ending a long turn, after a subagent batch.
 
-There is no standing waiter process. Delivery has exactly two paths, and which one is live depends on whether your turn is running.
+There is no standing waiter process, and there is no shell pager: `flint orbh page arm` is removed and refuses with `page-arm-removed`. Delivery has exactly two paths, and which one is live depends on whether your turn is running.
 
-**During a live turn — managed delivery or the pager.** Run `flint orbh page status` first; `MODE managed` means the manager submits every Page to you natively and you must not arm a shell pager. Otherwise `flint orbh page arm`, run through your harness's background execution, is a one-shot long-poll owned by your *current run*. It exits with a full Page render the moment something lands, and your harness surfaces that as a background-task notification. Arm again after it fires while latency matters. Do not arm again after `session ended — pager exiting`, or when you are about to return.
+**During a live turn — managed delivery.** Run `flint orbh page status` first. `MODE managed` means that the session manager submits every Page to you through the harness connection: a busy session takes it between tool calls, and an idle session starts a turn on it. You start no background task for delivery.
 
-**With no arm on a working turn, nothing is watching you.** Events are not held by any process; they accumulate as durable spool state and surface at your next Page read or your turn boundary. A missed re-arm costs latency, never events.
+**`MODE unmanaged` — nothing pushes a Page to you.** The session has no live harness connection. Events are not held by any process; they accumulate as durable spool state and surface at your next Page read or your turn boundary. No event is lost. Read `flint orbh page` at each seam of a long turn. An idle interactive session with no connection sees nothing until a person types in it.
 
-**Between turns — the machine orchestrator.** Once your turn ends and the session is `awaiting`, the machine-wide orchestrator sweep owns delivery: it coalesces everything pending into one digest and resumes you with it as a new turn's prompt. It steps aside for any session holding a live page-arm lease, so the two paths never double-deliver. Awaiting is therefore the only headless self-pacing primitive. See [[dev-knw-foh-page]].
+**Between turns — the machine orchestrator.** Once your turn ends and the session is `awaiting`, the machine-wide orchestrator sweep owns delivery: it coalesces everything pending into one digest and resumes you with it as a new turn's prompt. Awaiting is therefore the only headless self-pacing primitive. See [[dev-knw-foh-page]].
 
 ## Temporary Files and Wisp Memory
 
@@ -186,12 +187,12 @@ A session comes from a session, and a wisp comes from an identity. A wisp runs n
 
 ## Self-Compaction at 80% Context
 
-The Page `CONTEXT` line is the source of truth for context occupancy; an armed pager autofires a hard advisory at ≥ 80%. **80% is guidance, not a gate — nothing in the runtime blocks or triggers the verbs, and `compact start` is re-runnable and safe at any occupancy.** Treat it as the point by which you should have started, not a threshold that fires on your behalf: at or above **80%**, or clearly approaching it on a long turn, or whenever an operator asks you to compact, **you write your own handoff** — there is no distiller:
+The Page `CONTEXT` line is the source of truth for context occupancy; managed delivery pushes a hard advisory at ≥ 80%, and an unmanaged session sees it at its next Page read. **80% is guidance, not a gate — nothing in the runtime blocks or triggers the verbs, and `compact start` is re-runnable and safe at any occupancy.** Treat it as the point by which you should have started, not a threshold that fires on your behalf: at or above **80%**, or clearly approaching it on a long turn, or whenever an operator asks you to compact, **you write your own handoff** — there is no distiller:
 
-1. `flint orbh compact start` — prints the handoff contract (`HANDOFF_ARTIFACT_V1` with `purpose: compact` and this session as the `source`; an old `COMPACTION_ARTIFACT_V1` is still accepted), the exact path in your spool's `scratch/` to write it to, and your live Page (so OPEN OBLIGATIONS comes from durable state, not memory). Records nothing, kills nothing; it **holds the pager**, and marks the session `[Compacting...]` on every title surface.
+1. `flint orbh compact start` — prints the handoff contract (`HANDOFF_ARTIFACT_V1` with `purpose: compact` and this session as the `source`; an old `COMPACTION_ARTIFACT_V1` is still accepted), the exact path in your spool's `scratch/` to write it to, and your live Page (so OPEN OBLIGATIONS comes from durable state, not memory). Records nothing, kills nothing; it **holds delivery**, and marks the session `[Compacting...]` on every title surface.
 2. Write the handoff to that path with your own tools. In OPEN OBLIGATIONS, list every open obligation with the command that collects it (for example `flint orbh wait <id>`). The successor collects only what the handoff lists.
 3. `flint orbh compact handoff` — a **turn-ending verb**, sibling of `return`. It validates the handoff *while you are still alive*, ends this context, and relaunches a fresh run **on the same session id**: inbox, jobs, rooms, stations, scratch, the wisp with its memory, and collector anchors all carry over by construction.
-4. `flint orbh compact finish` — run by the **relaunched context**, once it has read the handoff and every FILES path. It clears `[Compacting...]` and releases the pager hold — the normal successor-side release (`compact abort` or ending the turn before handoff also release it; arming does not).
+4. `flint orbh compact finish` — run by the **relaunched context**, once it has read the handoff and every FILES path. It clears `[Compacting...]` and releases the delivery hold — the normal successor-side release (`compact abort` or ending the turn before handoff also release it).
 
 Every refusal (missing/malformed handoff, a dispatch claim whose child has not materialized) leaves your context alive — fix and retry. Materialized in-flight dispatches do not refuse: they are detached and inherited by the successor as durable obligations. `flint orbh compact abort` releases the hold if you decide not to compact; any other turn-ending verb releases it automatically. The relaunched context wakes with its normal launch prompt plus a pointer to your handoff, must read it and every FILES path before acting, and closes the compaction with `compact finish`. Full doctrine: [[dev-knw-foh-compaction]]. The contract: [[dev-knw-foh-identity]] § The Handoff Contract.
 
@@ -282,10 +283,10 @@ The chat is on by default. Turn it off only when a message of a person must not 
 | `knowledge/dev-knw-foh-profiles.md` | Choose an exact `runtime/profile` target, and change the profile of a session that already exists. |
 | `knowledge/dev-knw-foh-coordination.md` | Launch peers; dispatch, continue, and collect subagents; message, room, interrupt, respond, kill; lanes (an orchestrator and its lane tabs in Obsidian, each lane a managed session); `peek`, `timeline`, `ping`, `switch`, `fork`. |
 | `knowledge/dev-knw-foh-kernel.md` | The Orbh kernel (`flint orbh kernel`): the model, the code of a cell, each verb, each end form of `exec` with its exit code, the `KERNEL RESULT` message, an end that comes two times, names and snapshots, the `KERNEL` line, the `[kernel-state]` notice, the lifecycle (start, checkpoint, sleep, crash, stop), and the rules of use. Read before you use a kernel verb other than `exec`, or run long work in the kernel. |
-| `knowledge/dev-knw-foh-page.md` | The Page, the one-shot pager and wake delivery, the KIN, PLACE, MANAGED, and PARTY lines, the INVOCATIONS, ENSURE, and OBJECTS blocks (with the holds and the uses of tools), procedures, jobs, group barriers, and scheduled wakes. |
+| `knowledge/dev-knw-foh-page.md` | The Page, managed delivery and wake delivery, the delivery modes, the KIN, PLACE, MANAGED, and PARTY lines, the INVOCATIONS, ENSURE, and OBJECTS blocks (with the holds and the uses of tools), procedures, jobs, group barriers, and scheduled wakes. |
 | `knowledge/dev-knw-foh-machinery.md` | Stations, cron schedules, workers, procedures, cross-session workflow chaining, and the `update`/`approval`/`improve` channels. |
 | `knowledge/dev-knw-foh-compaction.md` | Self-compaction doctrine: CONTEXT occupancy, the 80% threshold, compact start/handoff/finish, the agent-authored handoff (`HANDOFF_ARTIFACT_V1`, purpose compact), the scratch folder (`ORBH_SCRATCH_DIR`), relaunched-context duty, and compacting into a different runtime/profile/account. |
-| `knowledge/dev-knw-foh-internals.md` | Orb spool model and store layout, five work states, run/result correlation, pager/delivery slices, spaces, bundles, and repair. |
+| `knowledge/dev-knw-foh-internals.md` | Orb spool model and store layout, five work states, run/result correlation, the delivery slices, spaces, bundles, and repair. |
 | `knowledge/dev-knw-foh-orchestrator.md` | Delegation shapes and manager patterns, plus the orchestrator's supervisor/reaper/wake-engine role. Read before delegating. |
 | `knowledge/dev-knw-foh-fleets.md` | Declared fleets: the fleet verbs, when to declare and how to name, the charter and the voice, the `orbh-fleet` and `orb:` Mesh fields and the commit trailers, accounts and load before each wave, many builders on one checkout, review and deploy, the fleet recipes, and the close-out. Read before you run a program of many sessions. |
 | `knowledge/dev-knw-foh-identity.md` | Agent identity and session mechanics: the tiers (session, wisp, orb, comet, star), the wisp, its alias, its name in titles, and its memory, addresses and their levels, `flint address me` with `by` and `as`, dispatch, fork, parallel fork, birth, share, give, consume, and compact (context copies, obligations move), wisp join and leave, the handoff contract, the rules of the polls, the names, and the lineage with its Steel view. Read before you run `wisp gain`, `fork --parallel`, `birth`, or `consume`. |
