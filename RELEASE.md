@@ -1,3 +1,11 @@
+# 0.9.1
+
+- **Managed delivery only: no shell pager** (NUU Orbh Task 777). `init-foh` § The Pager and Wake Delivery and § Self-Compaction, `knw-foh-page`, `knw-foh-cli`, `knw-foh-compaction`, `knw-foh-internals`, `knw-foh-orchestrator`, `knw-foh-coordination`, `knw-foh-machinery`, and `knw-foh-membership` teach two delivery paths: managed delivery during a live turn (`MODE managed`), and the orchestrator wake between turns. A session with no harness connection is unmanaged (`MODE unmanaged`): its events wait for its next Page read or turn boundary. `flint orbh page arm` is removed and refuses with `page-arm-removed`. "Holds the pager" is now "holds delivery". The slice `core:page-arm` keeps its name for the compaction hold and the context advisory key.
+- **Placement** (NUU Orbh Task jn73xd87). The placement knowledge (`knw-foh-placement`), the eight skills of the place, hand, and wisp verbs, the four layers of `init-foh`, and the placement layer in kinship, identity, coordination, the CLI, the Page, and the consume workflow. The CLI has these verbs from the placement build of 2026-11-23 (`0a853c63e`).
+- **Profiles** (NUU Orbh Task jn77s2wk). The agy section names only the Gemini 4 Neon profiles; the GPT-6.2 Codex rows and the runtimes of 2026-11-21.
+- **Auth usage** (Ops task jn7daqb5). `knw-foh-cli`: `auth usage` hides no row while a refresh runs; Codex and Grok have the start step.
+- Requires a Flint CLI with Task 777 (flint `38b101c1f` or later) for the removal of `page arm`.
+
 # 0.9.0
 
 - **The Orbh kernel** (NUU Orbh Task 763, fleet `orbh-kernel-763`). New knowledge `knw-foh-kernel`: one persistent Python kernel for each session (`flint orbh kernel`). It gives the model, the code of a cell, each verb, each end form of `exec` with its exit code, what `interrupt` can stop, Esc in Claude Code and Codex, the `KERNEL RESULT` message, an end that comes two times, names and snapshots, what the kernel can lose, the `KERNEL` line, the `[kernel-state]` notice, the lifecycle, and the rules of use.
