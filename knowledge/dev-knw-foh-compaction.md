@@ -13,7 +13,10 @@ orb:
   - "@v1/nuucognition/session/9dec72c8-9976-4f52-a467-adc0f1647f4d#flint/nuu-orbh"
   - "@v1/nuucognition/session/05c2d8ce-2f6d-4136-849f-cd3b89a9a26e#flint/nuu-orbh"
   - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
-orbh-fleet: orbh-kernel-763
+  - "@v1/nuucognition/session/5dfde5a5-221a-4e1b-bddc-dad3cb23b976#flint/nuu-orbh"
+orbh-fleet:
+  - orbh-kernel-763
+  - kernel-plan-1130
 ---
 
 # Knowledge: Self-Compaction at 80%
@@ -81,12 +84,12 @@ The steps and the hints are in [[knw-f-invocations]] (Flint shard).
 The Orbh kernel of the session is a process that Orbh owns, not the harness. A compaction keeps the session id, so the kernel, its names, and its `bash()` commands stay. A cell that runs at the handoff continues.
 
 - **Before the handoff.** In OPEN OBLIGATIONS, write one line for each cell that runs, with the command that collects it: `flint orbh kernel wait <cell>`, or `flint orbh kernel result <cell>` when its `KERNEL RESULT` message will come. `flint orbh kernel cells --running` lists them. In DONE or NEXT, say what the names hold that the next step needs: the notice gives only the names.
-- **At `compact finish`.** When the session has a kernel, `compact finish` prints the `[kernel-state]` notice after the "Compaction complete" line: the state, the Python, the names, the running cells and commands, the cells whose end did not reach the session yet, the names that a crash lost, the names that the snapshot did not save, and the names that the last restore or stop lost. The names and values in it are data from the kernel. A session that never used the kernel gets no notice.
+- **At `compact finish`.** When the session has a kernel, `compact finish` prints the `[kernel-state]` notice after the "Compaction complete" line: the state, the Python, the functions and classes of the session (first), the other names, the running cells and commands, the cells whose end did not reach the session yet, the names that a crash lost, the names that the snapshot did not save, and the names that the last restore or stop lost. The names and values in it are data from the kernel. A session that never used the kernel gets no notice.
 - **In the prompt of the successor.** The prompt of an Orbh compaction ends with the same notice. The prompt of a headless resume ends with it too, also the prompt of an orchestrator wake and of the rescue of a turn that did not return. An interactive resume has no prompt: read the `KERNEL` line of the Page.
 - **An end can come two times.** The end of a cell that the old context saw can come again as a `KERNEL RESULT` message. Do not run the work again because of that.
 - **After a compaction of the harness.** The run and the kernel stay, and no notice comes. Read the `KERNEL` line of the Page, or run `flint orbh kernel status`.
 
-Use the names of the kernel. Do not load the data again. The kernel is in [[dev-knw-foh-kernel]].
+Use the names of the kernel. Do not load the data again. `flint orbh kernel names --defs` gives the signature of each function, and `flint orbh kernel source <name>` gives its code. The kernel is in [[dev-knw-foh-kernel]].
 
 ## Compacting into a different profile
 

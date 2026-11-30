@@ -1,5 +1,5 @@
 ---
-description: "Orbh agent rules: turns and returns, the agent rules, pins, Page delivery and wake delivery, scratch and wisp memory, the Orbh kernel, identity, kinship, placement, and membership (with the place and hand verbs and reclaim), self-compaction, interface keys, human input, NUU Artifacts for HTML pages, and the map of the Orbh skills and knowledge"
+description: "Orbh agent rules: turns and returns, the agent rules, pins, Page delivery and wake delivery, scratch and wisp memory, the Orbh kernel with its start helpers and its two time limits, identity, kinship, placement, and membership (with the place and hand verbs and reclaim), self-compaction, interface keys, human input, NUU Artifacts for HTML pages, and the map of the Orbh skills and knowledge"
 orb:
   - "@v1/nuucognition/session/342542ae-e47b-4383-9837-13aaabc74c64#flint/nuu-orbh"
   - "@v1/nuucognition/session/df2c23ae-f402-4485-b1a3-bf5005470d4e#flint/nuu-orbh"
@@ -10,11 +10,13 @@ orb:
   - "@v1/nuucognition/session/50a65c2c-ef66-4d5e-aad0-44012566be61#flint/nuu-orbh"
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
   - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
+  - "@v1/nuucognition/session/5dfde5a5-221a-4e1b-bddc-dad3cb23b976#flint/nuu-orbh"
 orbh-fleet:
   - kinship-1020
   - objects-finder-1105
   - orbh-kernel-763
   - placement-1123
+  - kernel-plan-1130
 ---
 
 # Flint OrbH
@@ -98,76 +100,57 @@ There is no standing waiter process, and there is no shell pager: `flint orbh pa
 Each session can have one persistent Python kernel. Orbh owns it, not the harness. Its names, imports, and `bash()` commands stay across turns, compaction, resume, and a change of runtime.
 
 - **Run a cell** with `flint orbh kernel exec`. Give the code as a heredoc (`flint orbh kernel exec <<'PY'` … `PY`). The first `exec` starts the kernel.
-- **At each of these signs, make your next command a kernel cell**, not one more call of your shell tool: the harness says that an output is too large, saves it to a file, or shows only a part of a file, or you must read more than about 300 lines of a file, a diff, a log, or JSON; you will read the same files or commits again; a build or a test run can take more than one minute; you wait for a condition (a session state, a file, a port); you run a loop of many commands. Load the data into a name, then print only the part that you need. Use your normal tools for small reads, for edits, for commits, and for a file that a rule tells you to read in full.
-- **Detach long work**: `flint orbh kernel exec --detach`. The result comes as a `KERNEL RESULT` message from `orbh:kernel`. Do not poll: the message reaches a live turn and wakes an awaiting session.
-- **Stop a cell with `flint orbh kernel interrupt <cell>`** when the harness sends no signal. Esc in Claude Code interrupts a blocking `exec`; Esc in Codex does not, and the cell continues.
+- **At each of these signs, make your next command a kernel cell**, not one more call of your shell tool: the harness says that an output is too large, saves it to a file, or shows only a part of a file, or you must read more than about 300 lines of a file, a diff, a log, or JSON; you will read the same files or commits again; a build or a test run can take more than one minute; you wait for a condition (a session state, a file, a port), or you are about to write a `sleep` loop in your shell tool; you run a loop of many commands. Load the data into a name, then print only the part that you need. Use your normal tools for small reads, for commits, and for a file that a rule tells you to read in full.
+- **The start helpers are loaded.** Each new kernel has `show`, `grep`, `sh`, `bash`, `wait_until`, `wait_for`, `edit`, `gate`, `forget`, and `progress` before its first cell. Do not define them again: a name of the session at a start name wins and hides the helper. See Patterns below.
+- **Two time limits.** A blocking `exec` or `wait` waits at most its wait limit (`--wait`, or `--timeout`; the default is 100 s in Claude Code, 25 s in Codex, and 8 s in Antigravity). The shell tool of the harness has its own limit: the Bash tool of Claude Code ends a command after 120 s by default. A wait that ends at its limit does not stop the cell: the text says `The cell still runs.` and gives the next commands. `--exit-code-on-limit` gives exit 124.
+- **Detach long work**: `flint orbh kernel exec --detach`. The result comes as a `KERNEL RESULT` message from `orbh:kernel`. Do not poll: the message reaches a live turn and wakes an awaiting session. To wait for it in the turn, run `flint orbh kernel wait <cell>`.
+- **Stop a cell with `flint orbh kernel interrupt <cell>`** when the harness sends no signal. Esc in Claude Code interrupts a blocking `exec`; Esc in Codex does not, and the cell continues. A signal to `kernel wait` never stops a cell.
 - **One end can come two times**: in the output of `exec` or `wait`, and as a `KERNEL RESULT` message. Do not run the work again because of that. When you are not sure, read `flint orbh kernel result <cell>`.
-- **Do not block the loop.** Long synchronous work (`subprocess.run`, `time.sleep`, a large read) blocks all cells, and the next `exec` refuses. Run a shell command with `await bash(cmd)`, and other long work with `await asyncio.to_thread(fn, …)`.
-- **Some names are not saved.** A snapshot does not keep a name that starts with `_`, an open connection, or a name over 16 MiB. A function that uses a large name is lost with it: give it the data as an argument. The `KERNEL` line names what was not saved (`2 not saved: out, agy_strings`).
-- **Read the state after a new context.** The Page has a `KERNEL` line. After a compaction or a headless resume, a `[kernel-state]` notice names the state and the names. Use the names; do not load the data again.
+- **Do not block the loop.** Long synchronous work (`subprocess.run`, `time.sleep`, a large read) blocks all cells, and the next `exec` refuses with the name of the cell that blocks. Run a shell command with `await bash(cmd)`, a wait with `await wait_until(check)`, and other long work with `await asyncio.to_thread(fn, …)`.
+- **A cell cannot end the kernel.** `sys.exit()`, `exit()`, and `SystemExit` end only the cell, with an error; the kernel and its names stay. `os._exit()` ends the kernel process.
+- **Choose the tool of an edit.** A small edit of one file that a person reviews: the Edit tool of the harness. Many anchors, many files, or a computed edit: `edit()` in a cell, never a one-time `python3` script in your shell tool. Read the file again with the read tool of the harness before its next Edit.
+- **Some names are not saved.** A snapshot does not keep a name that starts with `_`, an open connection, or a name over 16 MiB. A function that uses a large name is lost with it: give it the data as an argument. `forget(<names>)` removes a name that you do not need. The `KERNEL` line names what was not saved (`2 not saved: out, agy_strings`).
+- **Read the state after a new context.** The Page has a `KERNEL` line. After a compaction or a headless resume, a `[kernel-state]` notice names the state, the functions, and the names. Use the names; do not load the data again. A restore gives back the source of each function: `flint orbh kernel source <name>` prints it, and `flint orbh kernel names --defs` lists the signatures.
 - **The session end stops it.** `return --finish` and `close` stop the kernel with a snapshot. `return --await` keeps it. A session that ended runs no new code.
 - **Treat `exec` as a shell command.** In a mode that asks for the approval of each shell command, one `exec` can run any command.
 - The verbs, each end form of `exec` with its exit code, names and snapshots, and the lifecycle are in [[dev-knw-foh-kernel]].
 
 ### Patterns
 
-**The first cell: small helpers.** Define them one time, and call them in each later cell. Each one takes a path or a command as an argument, so a snapshot keeps it.
+**The start helpers.** Use them; do not define your own helpers with the same names. Each line is cut to 200 characters:
 
 ```python
-import asyncio, pathlib, re, time
-
-def show(path, a=1, b=80):
-    """Print lines a to b of a file with their numbers, each line cut to 200 characters."""
-    lines = pathlib.Path(path).read_text(errors="replace").splitlines()
-    for n in range(max(a, 1), min(b, len(lines)) + 1):
-        print(f"{n:5d} {lines[n - 1][:200]}")
-
-def grep(path, pattern, limit=40):
-    """Print the lines of a file that match a regex, with their numbers, and the count."""
-    lines = pathlib.Path(path).read_text(errors="replace").splitlines()
-    hits = [(n, line) for n, line in enumerate(lines, 1) if re.search(pattern, line)]
-    for n, line in hits[:limit]:
-        print(f"{n:5d} {line[:200]}")
-    print(f"[{len(hits)} matches]")
-
-async def sh(cmd, tail=40, timeout=600):
-    """Run a shell command, print the exit code and the last lines, and return the result."""
-    r = await bash(cmd, timeout=timeout)
-    print(f"exit {r.exit_code} · {r.duration:.0f}s")
-    print("\n".join(line[:200] for line in r.output.splitlines()[-tail:]))
-    return r
-
-async def wait_until(check, timeout=120, every=1):
-    """Call check() until it gives a true value. Print only the end state."""
-    start = time.monotonic()
-    while time.monotonic() - start < timeout:
-        value = await check() if asyncio.iscoroutinefunction(check) else check()
-        if value:
-            print(f"ready after {time.monotonic() - start:.0f}s: {str(value)[:200]}")
-            return value
-        await asyncio.sleep(every)
-    print(f"not ready after {timeout}s")
-    return None
+import pathlib
+show(path, 120, 180)                                  # the lines 120 to 180, with their numbers
+hits = grep(r"def \w+", path)                         # the matches with their numbers, and the count
+r = await sh("pnpm -s typecheck", cwd=repo)           # prints "exit N · Ts", then the last 40 lines
+r = await bash(["git", "-C", repo, "log", "-5"], check=True)   # a list needs no shell quotes; check=True raises at an exit that is not 0
+print(r.tail(5))                                      # not "| tail -5" in the command: the exit code of a pipe is the code of its last command
+edit(path, [("old text", "new text")], dry_run=True)  # prints the diff and writes nothing; drop dry_run to write
 ```
 
-**Read a large file or diff.** Load it one time into a name, then print parts: `diff = (await bash("git diff HEAD~3")).output`, then `print(len(diff.splitlines()))`, then the part that you need. After an edit of the file, load it again: a name keeps the old text.
+`edit()` checks each anchor of each file before the first write, replaces each file atomically, and prints a diff. Give many files as a map: `edit({path: [(old, new)], path2: [(old, new)]})`.
 
-**Wait for a condition.** Do not run a `sleep` loop in your shell tool. Run one cell: `await wait_until(lambda: pathlib.Path(p).exists(), timeout=300)`. For a check that runs a command, give an async function: `async def up(): return "ready" in (await bash(f"flint orbh inspect {sid}")).output`.
+**Read a large file or diff.** Load it one time into a name, then print parts: `diff = (await bash("git diff HEAD~3")).output`, then `print(len(diff.splitlines()))`, then `show(text=diff, a=1, b=60)`. After an edit of the file, load it again: a name keeps the old text.
 
-**Run a long build or test.** Detach it, and give a `timeout` that is longer than the work (the default is 600 seconds):
+**Wait for a condition.** Do not run a `sleep` loop in your shell tool. Run one cell: `await wait_until(lambda: pathlib.Path(p).exists(), timeout=300)`. It prints `ready after Ns: <value>`, or `not ready after Ns` and raises `WaitTimeout`. For a check that runs a command, give an async function: `async def up(): return "ready" in (await bash(f"flint orbh inspect {sid}")).output`.
+
+**Run a long build or test.** Detach it, hold a gate when other sessions build on the same machine, and give a `timeout` that is longer than the work (the default is 600 seconds):
 
 ```bash
 flint orbh kernel exec --detach <<'PY'
-run = await bash("pnpm -s build", timeout=1800)
+import re
+async with gate("build"):
+    run = await bash("pnpm -s build", timeout=1800)
 fails = [line for line in run.output.splitlines() if re.search(r"\berror\b|FAIL", line)]
 print(run.exit_code, f"{run.duration:.0f}s", len(fails), "failure lines")
 print("\n".join(line[:200] for line in fails[:30]))
 PY
 ```
 
-Do other work. The `KERNEL RESULT` message brings the end, and the name `run` keeps the full output for a later cell. In a headless turn, `flint orbh kernel wait <cell>` waits for the end, or `return --await` ends the turn and the message wakes the session.
+Do other work. The `KERNEL RESULT` message brings the end, and the name `run` keeps the full output for a later cell. In a headless turn, `flint orbh kernel wait <cell>` waits for the end, or `return --await` ends the turn and the message wakes the session. `gate("build")` waits while another kernel of the machine holds the lock `build`, and it sets your `phase` to `gate-wait` during the wait.
 
-**After a restore.** The first line of the `exec` after a sleep or a crash is `[kernel started · … · restored <n> names · lost: …]`. Make again each lost name that you need. Before you load data again, check that the name is absent: `print("diff" in globals())`.
+**After a restore.** The first line of the `exec` after a sleep or a crash is `[kernel started · … · restored <n> names · lost: …]`. A second line `[restore warnings (<n>): …]` names an optional step that did not work (a source or an import). Make again each lost name that you need. Before you load data again, check that the name is absent: `print("diff" in globals())`.
 
 ## Identity, Kinship, Placement, and Membership
 
@@ -282,7 +265,7 @@ The chat is on by default. Turn it off only when a message of a person must not 
 | `knowledge/dev-knw-foh-cli.md` | Core verbs, turn dispositions and scheduling flags, awaiting/list hygiene, store scoping, the object verbs (`flint orbh objects`: the finder, reads, items, holds, exit codes, and the NUU Objects app), NUU Artifacts (`flint orbh artifacts`), accounts and `auth migrate`, the place and hand verbs, `reclaim`, the tab Live V2 of the cockpit, and the map to deeper references. |
 | `knowledge/dev-knw-foh-profiles.md` | Choose an exact `runtime/profile` target, and change the profile of a session that already exists. |
 | `knowledge/dev-knw-foh-coordination.md` | Launch peers; dispatch, continue, and collect subagents; message, room, interrupt, respond, kill; lanes (an orchestrator and its lane tabs in Obsidian, each lane a managed session); `peek`, `timeline`, `ping`, `switch`, `fork`. |
-| `knowledge/dev-knw-foh-kernel.md` | The Orbh kernel (`flint orbh kernel`): the model, the code of a cell, each verb, each end form of `exec` with its exit code, the `KERNEL RESULT` message, an end that comes two times, names and snapshots, the `KERNEL` line, the `[kernel-state]` notice, the lifecycle (start, checkpoint, sleep, crash, stop), and the rules of use. Read before you use a kernel verb other than `exec`, or run long work in the kernel. |
+| `knowledge/dev-knw-foh-kernel.md` | The Orbh kernel (`flint orbh kernel`): the model, the code of a cell, the start helpers (`show`, `grep`, `sh`, `bash`, `wait_until`, `wait_for`, `edit`, `gate`, `forget`, `progress`), each verb, the two time limits, each end form of `exec` with its exit code, the cut of the output and the read of a line range, the `KERNEL RESULT` message, an end that comes two times, names, snapshots, and a restore with the source of each function, the `KERNEL` line, the `[kernel-state]` notice, the lifecycle (start, checkpoint, sleep, crash, stop), two builds on one machine, the limits, and the rules of use. Read before you use a kernel verb other than `exec`, or run long work in the kernel. |
 | `knowledge/dev-knw-foh-page.md` | The Page, managed delivery and wake delivery, the delivery modes, the KIN, PLACE, MANAGED, and PARTY lines, the INVOCATIONS, ENSURE, and OBJECTS blocks (with the holds and the uses of tools), procedures, jobs, group barriers, and scheduled wakes. |
 | `knowledge/dev-knw-foh-machinery.md` | Stations, cron schedules, workers, procedures, cross-session workflow chaining, and the `update`/`approval`/`improve` channels. |
 | `knowledge/dev-knw-foh-compaction.md` | Self-compaction doctrine: CONTEXT occupancy, the 80% threshold, compact start/handoff/finish, the agent-authored handoff (`HANDOFF_ARTIFACT_V1`, purpose compact), the scratch folder (`ORBH_SCRATCH_DIR`), relaunched-context duty, and compacting into a different runtime/profile/account. |

@@ -1,5 +1,5 @@
 ---
-description: "Core `flint orbh` reference — targets and the default target list, turn dispositions and wake scheduling, awaiting, session verbs, collection, operator lifecycle, the `--with` and `--no-behaviours` flags of shard invocations, the object verbs (`flint orbh objects`: the finder with `find`, `pick`, `open`, and `status`, reads, items, holds, exit codes, and the NUU Objects app), NUU Artifacts (`flint orbh artifacts`: publish, list, get, open, versions, responses, delete; a page that sends a response of its viewer), the Orbh kernel (`flint orbh kernel`: exec, wait, result, cells, commands, names, interrupt, status, snapshot, restart, stop), accounts, the kinship and membership verbs (`spawn`, `kin`, `party`), the placement verbs (`promote`, `adopt`, `manage`, `release`, `move`, `placement`), `reclaim`, the hand verbs (`share`, `give`), `wisp join` and `wisp leave`, the lane option `--orchestrator`, the tab Live V2 of the cockpit, store scoping, hygiene surfaces, and deeper references"
+description: "Core `flint orbh` reference — targets and the default target list, turn dispositions and wake scheduling, awaiting, session verbs, collection, operator lifecycle, the `--with` and `--no-behaviours` flags of shard invocations, the object verbs (`flint orbh objects`: the finder with `find`, `pick`, `open`, and `status`, reads, items, holds, exit codes, and the NUU Objects app), NUU Artifacts (`flint orbh artifacts`: publish, list, get, open, versions, responses, delete; a page that sends a response of its viewer), the Orbh kernel (`flint orbh kernel`: exec, wait, result, cells, commands, names, source, interrupt, status, snapshot, restart, stop), accounts, the kinship and membership verbs (`spawn`, `kin`, `party`), the placement verbs (`promote`, `adopt`, `manage`, `release`, `move`, `placement`), `reclaim`, the hand verbs (`share`, `give`), `wisp join` and `wisp leave`, the lane option `--orchestrator`, the tab Live V2 of the cockpit, store scoping, hygiene surfaces, and deeper references"
 orbh-sessions:
   - "[[e07fc648-1ec0-4bf7-bc78-3de4e566702a]]"
   - "[[d1f03280-e10d-413f-a040-70c3a84feb66]]"
@@ -25,11 +25,13 @@ orb:
   - "@v1/nuucognition/session/05c2d8ce-2f6d-4136-849f-cd3b89a9a26e#flint/nuu-orbh"
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
   - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
+  - "@v1/nuucognition/session/5dfde5a5-221a-4e1b-bddc-dad3cb23b976#flint/nuu-orbh"
 orbh-fleet:
   - kinship-1020
   - objects-finder-1105
   - orbh-kernel-763
   - placement-1123
+  - kernel-plan-1130
 ---
 
 # Knowledge: Flint OrbH CLI Reference
@@ -51,7 +53,7 @@ Run `flint orbh --help`, `flint orbh <cmd> --help`, and group help for the autho
 | [[dev-knw-foh-kinship]] | The layers (kinship is the origin), the origin record of each node, the spawn relations, each rite with its record, siblings, and `flint orbh kin` |
 | [[dev-knw-foh-placement]] | The three levels, the four layers, the placement record, who can move a session, the place verbs, the collector outcome `placed`, share, give, the changes of consume, wisp join and leave, the lanes as managed sessions, the notices and the views, the tab Live V2, and `reclaim` |
 | [[dev-knw-foh-membership]] | Parties and their notices, fleets as a membership, and a recruit with no kinship |
-| [[dev-knw-foh-kernel]] | The Orbh kernel: the model, each verb, each end form of `exec` with its exit code, the `KERNEL RESULT` message, names and snapshots, the `KERNEL` line, the `[kernel-state]` notice, the lifecycle, and the rules of use |
+| [[dev-knw-foh-kernel]] | The Orbh kernel: the model, the start helpers, each verb, the two time limits, each end form of `exec` with its exit code, the cut of the output, the `KERNEL RESULT` message, names, snapshots, and restores, the `KERNEL` line, the `[kernel-state]` notice, the lifecycle, the limits, and the rules of use |
 
 ## Lifecycle Orientation
 
@@ -340,12 +342,13 @@ One persistent Python kernel for each session (Task 763). Orbh owns it, not the 
 flint orbh kernel exec <<'PY'                              # Run a cell; the first exec starts the kernel
 print(len(rows))
 PY
-flint orbh kernel exec --file <path> [--detach] [--wait <seconds>] [--max-output <chars>] [--queue]   # A regular file of at most 900 000 bytes
-flint orbh kernel wait <cell...> [--wait <seconds>] [--tail <lines>]   # Wait for cells that run
-flint orbh kernel result <cell> [--tail <lines>] [--full]  # The record and the output, from the files
+flint orbh kernel exec --file <path> [--detach] [--wait <seconds>] [--exit-code-on-limit] [--max-output <chars>] [--queue]   # A regular file of at most 900 000 bytes
+flint orbh kernel wait <cell...> [--wait <seconds>] [--exit-code-on-limit] [--tail <lines>] [--max-output <chars>]   # Wait for cells that run
+flint orbh kernel result <cell> [--tail <lines>] [--full] [--lines <a>-<b>]   # The record and the output, from the files
 flint orbh kernel cells [--running]                        # id, state, time, detached, the first line of the code
 flint orbh kernel commands [list] | tail <id> [--lines <n>] | kill <id>   # The bash() commands of the kernel
-flint orbh kernel names                                    # The names with the type and the size
+flint orbh kernel names [--defs] [--size]                  # The names with the type and the size; --defs: functions first, with the signature
+flint orbh kernel source <name>                            # The source of a function or a class (also while the kernel sleeps)
 flint orbh kernel interrupt [cell] [--all]                 # Stop a cell
 flint orbh kernel status                                   # The Page line and the details
 flint orbh kernel snapshot                                 # Save a snapshot now
@@ -353,10 +356,12 @@ flint orbh kernel restart [--keep]                         # A new kernel; --kee
 flint orbh kernel stop [--discard]                         # Snapshot and stop; --discard removes the snapshot
 ```
 
-- `exec` takes the code from the argument, `--file`, or stdin. It waits for the cell (`--wait` 0 to 86 400 seconds; default `100`, or `ORBH_KERNEL_EXEC_WAIT`). With `--detach`, or when the wait limit passes, the cell continues, and its end comes as a `KERNEL RESULT` message from `orbh:kernel`. The message reaches a live turn and wakes an awaiting session.
-- The exit code of `exec` and `wait`: 0 for `done`, a detach, and the wait limit; 1 for an error, a lost cell, `state unknown`, `no answer`, busy (another cell blocks the loop; `--queue` waits), and a refusal; 130 for an interrupt; 128 + the signal number after `SIGINT`, `SIGTERM`, or `SIGHUP`. `--json` of `exec` has the field `outcome`: `end`, `detached`, `started`, `unknown`, `no-answer`, or `signal`. A refusal goes to stderr, with an empty stdout, also with `--json`.
+- `exec` takes the code from the argument, `--file`, or stdin. It waits for the cell up to its wait limit: `--wait` (or `--timeout`), 0 to 86 400 seconds. The default is `ORBH_KERNEL_EXEC_WAIT`, else 100 s in Claude Code (its Bash tool ends a command after 120 s), 25 s in Codex, 8 s in Antigravity, else 100 s. With `--detach`, or when the wait limit passes, the cell continues, and its end comes as a `KERNEL RESULT` message from `orbh:kernel`. The message reaches a live turn and wakes an awaiting session. A wait that ends at its limit prints `The cell still runs. This wait ended at its limit. It did not stop the cell.` and the next commands.
+- The exit code of `exec` and `wait`: 0 for `done`, a detach, and the wait limit (124 with `--exit-code-on-limit`); 1 for an error (also a `SystemExit` in the cell), a lost cell, `state unknown`, `no answer`, busy (code blocks the loop; `--queue` waits), and a refusal; 130 for an interrupt; 128 + the signal number after `SIGINT`, `SIGTERM`, or `SIGHUP`. A signal to `exec` interrupts its cell; a signal to `wait` does not stop a cell. `--json` of `exec` has the field `outcome`: `end`, `detached`, `started`, `unknown`, `no-answer`, or `signal`. A refusal goes to stderr, with an empty stdout, also with `--json`.
+- The output limit of `exec` and `wait` is `--max-output` (default `ORBH_KERNEL_MAX_OUTPUT`, else 8 000 characters in Antigravity, else 20 000). A longer output is cut at line ends, and the cut line gives the command that reads the cut lines: `flint orbh kernel result <cell> --lines <a>-<b>`.
 - One end can come two times: in the output of `exec` or `wait`, and as a `KERNEL RESULT` message. Do not run the work again because of that.
-- `result`, `cells`, `names`, `status`, `interrupt`, `commands`, `snapshot`, and `stop` never start a kernel. `result`, `cells`, `names`, and `status` read the files when no kernel runs.
+- `result`, `cells`, `names`, `source`, `status`, `interrupt`, `commands`, `snapshot`, and `stop` never start a kernel. `result`, `cells`, `names`, `source`, and `status` read the files when no kernel runs.
+- A kernel command finds the store of the session from `ORBH_SESSION_ID` and `ORBH_CWD`, also from a folder outside each Flint.
 - A session that ended runs no new code: `exec` and `restart` refuse. An archived session must be restored first.
 - The session end (`return --finish`, `close`) stops the kernel with a snapshot. `return --await` keeps it.
 - Each end form, the message, names and snapshots, the lifecycle, and the rules of use are in [[dev-knw-foh-kernel]].
