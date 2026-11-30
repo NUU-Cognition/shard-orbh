@@ -101,7 +101,7 @@ Each session can have one persistent Python kernel. Orbh owns it, not the harnes
 
 - **Run a cell** with `flint orbh kernel exec`. Give the code as a heredoc (`flint orbh kernel exec <<'PY'` … `PY`). The first `exec` starts the kernel.
 - **At each of these signs, make your next command a kernel cell**, not one more call of your shell tool: the harness says that an output is too large, saves it to a file, or shows only a part of a file, or you must read more than about 300 lines of a file, a diff, a log, or JSON; you will read the same files or commits again; a build or a test run can take more than one minute; you wait for a condition (a session state, a file, a port), or you are about to write a `sleep` loop in your shell tool; you run a loop of many commands. Load the data into a name, then print only the part that you need. Use your normal tools for small reads, for commits, and for a file that a rule tells you to read in full.
-- **The start helpers.** A new kernel has `show`, `grep`, `sh`, `bash`, `wait_until`, `wait_for`, `edit`, `gate`, `forget`, and `progress` before its first cell. A kernel host that started before the last build gets them at its next start. Do not define them again: a name of the session at a start name wins and hides the helper. See Patterns below.
+- **The start helpers.** A new kernel has `show`, `grep`, `sh`, `bash`, `wait_until`, `wait_for`, `edit`, `gate`, `forget`, and `progress` before its first cell when its start module loads (`flint orbh kernel names --defs` shows the state). A kernel host that started before the last build gets them at its next normal start. Do not define them again: a name of the session at a start name wins and hides the helper. See Patterns below.
 - **Two time limits.** `--wait` (or `--timeout`) limits how long a blocking `exec` or `wait` watches the cell (the default is `ORBH_KERNEL_EXEC_WAIT`, else 100 s in Claude Code, 25 s in Codex, and 8 s in Antigravity). The start of the kernel host and the receipt of the answer can add time. The shell tool of the harness has its own limit: the Bash tool of Claude Code ends a command after 120 s by default. At the wait limit the cell continues: the text says `The cell still runs.` and gives the next commands. `--exit-code-on-limit` gives exit 124.
 - **Detach long work**: `flint orbh kernel exec --detach`. The work survives a compaction, a resume, and a turn end with `return --await`. `return --finish` stops the kernel and interrupts its cells. The result comes as a `KERNEL RESULT` message from `orbh:kernel`, unless a `kernel wait` already showed the end. Do not poll: the message reaches a live turn and wakes an awaiting session. To wait for it in the turn, run `flint orbh kernel wait <cell>`. For a timed wake, end the turn with `return --await --wake-at +5m "<what to check>"`.
 - **Stop a cell with `flint orbh kernel interrupt <cell>`** when the harness sends no signal. Esc in Claude Code interrupts a blocking `exec`; Esc in Codex does not, and the cell continues. A signal to `kernel wait` never stops a cell.
@@ -110,7 +110,7 @@ Each session can have one persistent Python kernel. Orbh owns it, not the harnes
 - **`SystemExit` ends only the cell.** `sys.exit()`, `exit()`, and an uncaught `SystemExit` end only the cell, with an error; the kernel keeps its names. `os._exit(status)` ends the kernel process.
 - **Choose the tool of an edit.** A small edit of one file that a person reviews: the Edit tool of the harness. Many anchors, many files, or a computed edit: `edit()` in a cell, never a one-time `python3` script in your shell tool. Read the file again with the read tool of the harness before its next Edit.
 - **Some names are not saved.** A snapshot does not keep a name that starts with `_` (no line names it), an open connection, or a name over 16 MiB. A function that uses a large name is lost with it: give it the data as an argument. `forget(<names>)` removes a name that you do not need. The `KERNEL` line names what was not saved (`2 not saved: out, agy_strings`).
-- **Read the state after a new context.** The Page has a `KERNEL` line. After a compaction or a headless resume, a `[kernel-state]` notice names the state, the functions, and the names. Use the names that remain, and check a name in a cell (`print('diff' in globals())`) before you load its data again. After a restore, `flint orbh kernel source <name>` prints the source of a function when the file of its cell is still there (a restore warning names a missing source), and `flint orbh kernel names --defs` lists the signatures.
+- **Read the state after a new context.** The Page has a `KERNEL` line. After a compaction or a headless resume, a `[kernel-state]` notice names the state, the functions, and the names. Use the names that remain, and check a name in a cell (`print('diff' in globals())`) before you load its data again. A restored function can run without readable source. `flint orbh kernel source <name>` needs an identified binding and readable source within the size limit (a restore warning names a missing source), and `flint orbh kernel names --defs` lists the signatures it can read.
 - **The session end stops it.** `return --finish` and `close` stop the kernel with a snapshot. `return --await` keeps it. A session that ended runs no new code.
 - **Treat `exec` as a shell command.** In a mode that asks for the approval of each shell command, one `exec` can run any command.
 - The verbs, each end form of `exec` with its exit code, names and snapshots, and the lifecycle are in [[dev-knw-foh-kernel]].
@@ -139,18 +139,18 @@ edit(path, [("old text", "new text")], dry_run=True)  # each anchor must occur o
 
 ```bash
 flint orbh kernel exec --detach <<'PY'
-import os
-repo = "/abs/path/of/the/repo"                        # give your own value
-log = os.path.join(os.environ["ORBH_SCRATCH_DIR"], "build.log")
+import os, shlex, uuid
+repo = "/abs/path/of/the/repo"  # give your own value
 async with gate("build"):
-    run = await bash('pnpm -s build > "$ORBH_SCRATCH_DIR/build.log" 2>&1', cwd=repo, timeout=1800)
-print(run.exit_code, f"{run.duration:.0f}s", log)
+    log = os.path.join(os.environ["ORBH_SCRATCH_DIR"], f"build-{uuid.uuid4().hex}.log")
+    run = await bash(f"pnpm -s build > {shlex.quote(log)} 2>&1", cwd=repo, timeout=1800)
+    print(run.exit_code, f"{run.duration:.0f}s", log)
 PY
 ```
 
-Do other work. In a later cell, read the log: `grep(r"\berror\b|FAIL", log)` and `show(log, 1, 40)`. In a headless turn, `flint orbh kernel wait <cell>` waits for the end, or `return --await --wake-at +5m "<what to check>"` ends the turn with a timed wake. `gate("build")` waits while another kernel of the machine holds the lock `build`. When it must wait, it tries to set your `phase` to `gate-wait`. After the wait it sets `blockers` to `none` and leaves the phase: set your own phase again.
+Do other work. Read the path printed by the run you want. The first printed number is the build exit code. In a headless turn, `flint orbh kernel wait <cell>` waits for the end, or `return --await --wake-at +5m "<what to check>"` ends the turn with a timed wake. `gate("build")` waits while another kernel of the machine holds the lock `build`. When it must wait, it tries to set your `phase` to `gate-wait`. After the wait it tries to set `blockers` to `none`. It leaves the phase as it is: set your own phase again.
 
-**After a restore.** The `exec` after a sleep or a crash starts with `[kernel started · … · restored <n> names]`, with `· lost: …` when names were lost. `lost:` names at most ten names; `flint orbh kernel status` gives more. A second line `[restore warnings (<n>): …]` names an optional step that did not work (a source or an import). Make again each lost name that you need. Before you load data again, check that the name is absent: `print("diff" in globals())`.
+**After a restore.** When `exec` starts the kernel, its start line can include `restored <n> names` if it restored names. `lost: …` lists up to ten lost names; `flint orbh kernel status` gives more. A second line `[restore warnings (<n>): …]` names an optional step that did not work (a source or an import). Make again each lost name that you need. Before you load data again, check that the name is absent: `print("diff" in globals())`.
 
 ## Identity, Kinship, Placement, and Membership
 

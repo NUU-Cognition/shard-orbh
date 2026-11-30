@@ -21,7 +21,7 @@ Words: the **kernel** is the Python process. The **host** (the kernel host) is t
 - Drive it with your normal shell tool: `flint orbh kernel exec`. Your other tools stay.
 - Cells run at the same time, as asyncio tasks, in one namespace. A name that one cell sets, the next cell reads.
 - `exec` watches the cell up to its wait limit (see The Two Time Limits). With `--detach`, or when the wait limit passes, the cell continues. When no client shows its end (a later `kernel wait` can), the host sends a `KERNEL RESULT` message. The message reaches a live turn and wakes an awaiting session. Do not poll for it.
-- A kernel command acts on the session of `ORBH_SESSION_ID`, or of `--session <id>`. When `ORBH_SESSION_ID` holds the full id and no option (`-p`, `--orb-root`, `--at`) and no `ORBH_ORB_ROOT_DIR` selects a store, it looks for the session in the store of the folder and in the store of `ORBH_CWD`. So it also works from a folder outside each Flint, for example a repository.
+- A kernel command acts on the session of `ORBH_SESSION_ID`, or of `--session <id>`. When you omit `--session`, `ORBH_SESSION_ID` contains the full id, and no option or environment value selects the store, the CLI checks the store of the current folder and the store of `ORBH_CWD`. So it also works from a folder outside each Flint, for example a repository.
 - macOS and Linux only. On Windows, each verb refuses.
 
 ## Run a Cell
@@ -55,7 +55,7 @@ In a cell:
   ```
 
 - `os._exit(status)` ends the kernel process. The host sees a crash (see The Lifecycle).
-- The names `asyncio` and `rlm` are there before the first cell, and on a kernel host of this build also the start helpers. A snapshot never keeps `asyncio` or `rlm`. It keeps a start name only when the session bound that name to its own value.
+- The names `asyncio` and `rlm` are there before the first cell. The host tries to install the start helpers before it restores the session names. A snapshot never keeps `asyncio` or `rlm`. It keeps a start name only when the session bound that name to its own value.
 - The working folder of the kernel is the working folder of the first `exec`. The kernel has `ORBH_KERNEL=1`, `ORBH_CWD`, and the `ORBH_SESSION_ID`, `ORBH_SCRATCH_DIR`, wisp memory, and fleet values of its own session, never those of the caller.
 - **A `flint orbh` command in a cell** uses the store of the session (from `ORBH_CWD`), also after a `cd`. To select a store explicitly, give `--orb-root <store>`. `-p <Flint>` selects the folder of a Flint, but a value of `ORBH_ORB_ROOT_DIR` wins over that folder: `flint orbh scope --json` then shows `source: env`. A verb that needs a Flint folder (for example `flint orbh session get`) refuses in a folder outside each Flint with `✘ This folder is not inside a Flint.`: give it `--orb-root <store>` or `-p <Flint>`.
 
@@ -79,7 +79,7 @@ A kernel host of this build installs these names in a new kernel before its firs
 
 `check` and `fail` of the two waits can be functions or async functions. A true `fail()` raises `WaitFailed`. An error of `check` counts as a false try; 5 errors of one type in a row raise that error.
 
-A text given by position is a path: `show(diff)` raises `FileNotFoundError`. Give a loaded text as `text=`: `show(text=diff, a=1, b=40)`, `grep(pattern, text=diff)`.
+`show(diff)` treats the value of `diff` as a file path. To read the stored text, use `show(text=diff, a=1, b=40)` or `grep(pattern, text=diff)`.
 
 ```python
 import os
@@ -167,7 +167,7 @@ Or: flint orbh kernel interrupt c-23
 
 - The exit code is 0. With `--exit-code-on-limit`, it is 124.
 - The `return` line shows only for your own session. Prefer a timed wake: when another `exec` or `wait` shows the end, no `KERNEL RESULT` message comes.
-- At the wait limit, `exec --json` gives `outcome: "detached"`, `reason: "wait-limit"`, `waitedMs`, `limitMs`, and `defaultWaitMs` in one object. `wait --json` gives `outcome`, `reason`, `waitedMs`, and `limitMs` in each item of `cells`, and `defaultWaitMs` on the outer object.
+- At the wait limit, `exec --json` gives `outcome: "detached"`, `reason: "wait-limit"`, `waitedMs`, `limitMs`, and `defaultWaitMs` in one object. For `wait --json`, each item of `cells` has an `outcome`. A wait-limit item also has `reason: "wait-limit"`, `waitedMs`, and `limitMs`. `defaultWaitMs` is on the outer object.
 - **`ORBH_DEADLINE`.** Set it to an ISO 8601 time to give the deadline of the caller. An earlier deadline shortens the watch. The CLI keeps time to receive the answer, so the wait ends a little before the deadline (`waited 2 s of 10 s` and `[Deadline of the caller: 0.4s left]`). The deadline also limits the wait for the host to take a new cell: `✘ The kernel host did not answer in <t> s. No cell ran.` (the request did not leave), or `[exec · no answer · the kernel host did not take the cell yet]` with `Next: flint orbh kernel cells` (the request left, so the code can still run). A value that is not an ISO 8601 time gives one note on stderr, and the wait does not use it: `Note: ORBH_DEADLINE is not an ISO 8601 time ("tomorrow"). This wait does not use it.`
 
 ## The End of `exec`
@@ -204,8 +204,8 @@ The first line comes only when this `exec` started the kernel. Its `lost:` part 
   - One line, `✘ <reason> <step>.`, with no `Next:` line (for example `… run flint orbh kernel status, then …`).
   - Read the step in both places.
 - **State unknown is not lost.** The cell can still run, or it ended. Read `flint orbh kernel result <cell>`. Do not run the code again before you read it.
-- **No answer is not proof that no code ran.** When the request left the client, the host can still run the code. Check `flint orbh kernel cells` and the record of the cell before you run the code again. Only a refusal that says `No cell ran.` proves that the request did not leave.
-- **Busy.** When code blocks the loop for 5 seconds, a new `exec` can get a busy refusal. The host sends it only when it can prove that the cell did not start; else the cell stays accepted and runs when the loop is free. The refusal says what blocks the loop, and it names a cell only when the host can identify one:
+- **No answer is not proof that no code ran.** When the request left the client, the host can still run the code. Check `flint orbh kernel cells` and the record of the cell before you run the code again. In the caller-deadline case, `No cell ran.` means that the client did not send the request.
+- **Busy.** When code blocks the loop for 5 seconds, a new `exec` can get a busy refusal. The host sends it only when it can prove that the cell did not start; otherwise the cell stays accepted. Read its end record to see whether it ran or was interrupted. The refusal says what blocks the loop, and it names a cell only when the host can identify one:
   - A cell: the text in the table, with `interrupt` and `wait` for that cell.
   - A job of the kernel host (a snapshot, a restore, or a read of the names). No cell blocks the loop, so there is no cell to interrupt:
 
@@ -227,7 +227,7 @@ The first line comes only when this `exec` started the kernel. Its `lost:` part 
 ### The Output of `exec` and `wait`
 
 - **The output limit.** `--max-output <chars>`. The default is `ORBH_KERNEL_MAX_OUTPUT`, else 8 000 characters in Antigravity, else 20 000.
-- **The cut is at line ends.** When `exec` cuts its output, it keeps about 30% of the limit for the start and 70% for the end, with one line between them. A cut of whole lines gives a `Read:` command for the cut lines:
+- **The cut is at line ends.** When `exec` cuts its output, it keeps about 30% of the limit for the start and 70% for the end, with one line between them. A cut of whole lines can give a `Read:` command for the cut lines:
 
   ```
   line 12
@@ -246,8 +246,8 @@ The first line comes only when this `exec` started the kernel. Its `lost:` part 
   Next: flint orbh kernel result c-28 --lines 104-107
   ```
 
-  For a running cell that a live host confirms, the head line normally says `output so far`. A known save failure gives `output not complete: lines after line <n> are not saved`, also while the cell runs. A running record that only the files show gives `the output that the file has`.
-- **An output that was not saved completely.** When the host could not write the whole output into its file, a line follows the end line: `Output not complete: 12 288 of 40 960 bytes saved (EISDIR). The file has the saved part: <path>`. The exit code does not change. Two codes of the host have words: `(the host did not see the end of the cell)` and `(the host ended before it saved the end; the received total is not known)`. After a save failure, a cut of whole lines can still give a `Read:` command for the saved part. A cut inside one line gives no `Full output:` path.
+  For a running cell that a live host confirms, the head line normally says `output so far`. A known save failure gives `output not complete`, also while the cell runs. If zero bytes were saved, the header also says `no line is saved`. A running record that only the files show gives `the output that the file has`.
+- **An output that was not saved completely.** When the host could not write the whole output into its file, a line follows the end line: `Output not complete: 12 288 of 40 960 bytes saved (EISDIR). The file has the saved part: <path>`. The exit code does not change. Two codes of the host have words: `(the host did not see the end of the cell)` and `(the host ended before it saved the end; the received total is not known)`. After a save failure, a cut of whole lines can still give a `Read:` command for the saved part. After a save failure, `exec` omits the file path for a cut inside one line. If `wait` gives a file path, the file can contain only the saved part.
 
 ### When the Kernel Host Cannot Be Used
 
@@ -291,9 +291,9 @@ When the live host does not serve a read, a read verb can answer from the files 
 | `result <cell>` | From the files, with the line | The record file only, with the line. A record that is not final shows `[c-2 · state unknown · the live kernel host did not serve this read]`. |
 | `cells` | `[kernel · no answer · …]` or `[kernel · connection broke · …]`, `Next: flint orbh kernel status`, exit 1 | From the files, with the line |
 | `names` | `[kernel · no answer · …]` or `[kernel · connection broke · …]`, exit 1 | The names of the snapshot, with the line |
-| `source <name>` | `✘ The source of <name> is not known: the kernel host did not serve this read (<reason>).`, `Next: flint orbh kernel status`, exit 1, and no `[read from the files: …]` line | The same |
+| `source <name>` | If the live read times out, breaks, or is refused, `source` reports an unknown source and exits 1. It can print a failed-read line. If the host replies with a read error, the CLI can give its reason and `Next: … status`. | The same |
 
-With no listening host, `source` reads the saved source of the cell only with the proof of the last snapshot. Else it says `✘ The source of <name> is not known: the saved list of definitions is not of the last snapshot.`
+With no listening host, `source` reads the saved source of the cell only with the proof of the last snapshot. With no listening host, an absent definition, an unreadable manifest, and a missing snapshot proof have different messages.
 
 **Read that line.** The data comes from the files, and it can be old.
 
@@ -320,9 +320,9 @@ With no listening host, `source` reads the saved source of the cell only with th
   Next: flint orbh kernel wait c-27
   ```
 
-- A kill (`SIGKILL`) of the command, or a closed connection (a tool timeout), is not an interrupt: the cell continues, and its end comes as a `KERNEL RESULT` message.
+- A kill (`SIGKILL`) of the command, or a closed connection (a tool timeout), is not an interrupt: the cell continues, and the host sends a `KERNEL RESULT` message if no client acknowledges the end.
 - **Esc in Claude Code** sends `SIGTERM` to the command. A blocking `exec` then interrupts its cell, and the next cells run in the same kernel. A `kernel wait` ends, and its cells continue.
-- **Esc in Codex** sends no signal. Codex keeps the command as a background terminal, so the `exec` stays alive and the cell continues. `/stop` of Codex kills the command with a signal that it cannot catch: the cell continues as detached, and its end comes as a `KERNEL RESULT` message.
+- **Esc in Codex** sends no signal. Codex keeps the command as a background terminal, so the `exec` stays alive and the cell continues. `/stop` of Codex kills the command with a signal that it cannot catch: the cell continues as detached, and the host sends a `KERNEL RESULT` message if no client acknowledges the end.
 - **Rule:** at a harness that sends no signal, stop a cell with `flint orbh kernel interrupt <cell>`. A person in a terminal adds `--session <id>`.
 - The record of the cell names the source of the interrupt: `exec-signal` (a signal to a blocking `exec`), `verb` (`kernel interrupt`), `host` (a stop or a restart), `busy` (the host asked for the cancel in its busy check), or `unknown` (a client of an older build).
 
@@ -341,7 +341,7 @@ The host keeps one record file for each cell. `flint orbh kernel result <cell> -
 - The host writes the record before it sends the code to the kernel, so a cell that runs normally has a record. Older records can omit the fields below.
 - `startMode` is `blocking` or `detached`: how the cell started. `detached` says only that no client waits for it now.
 - `durationMs` comes from a monotonic clock in the host (`durationClock: "monotonic"`), so a change of the clock of the machine does not change it. A cell that the host marks `lost` after a host ended has `durationClock: "wall"`: a difference of two wall-clock times.
-- When present, `interrupt` describes the last recorded cancel request: its source, its signal, its reason, and its time. The host writes it when it sends the cancel.
+- When present, `interrupt` describes the last recorded cancel request: its source, its signal, its reason, and its time. The host can also record an interrupt when it stops the kernel.
 - `outputBytes`, `outputSavedBytes`, `outputComplete`, and `outputProblem` say how much output the host received and saved.
 
 ## Each End Reaches the Session at Least One Time
@@ -376,7 +376,7 @@ Read again: flint orbh kernel result c-7
 - **A name that starts with `_` is never saved.** The snapshot skips it, and no line names it. Keep data in a name with no `_` at the start.
 - **A function that uses a large name is lost with it.** `dill` saves a function with the global names that its code uses. When one of these names is over the limit for one name (16 MiB), the function is over the limit too, and the snapshot skips both: `agy_strings (exceeds per-variable snapshot size cap), find (exceeds per-variable snapshot size cap)`. Give the large data to the function as an argument (`def find(text, pattern)`), or keep the path of the file in a name and read the file in the function.
 - **`forget(<names>)`** removes names that you do not need, so that the next snapshot does not keep them.
-- **The source of a function after a restore.** A restored function can run also when its source is not available. When the file of its cell is still there, `inspect.getsource(f)` works, a traceback shows the lines of its cell, and `flint orbh kernel source <name>` prints it. When the file of the cell is missing, the start text has a `source` warning (`source c-4: the cell file is missing`), and `inspect.getsource` raises `OSError`. `names --defs` shows the definitions and signatures that it can read.
+- **The source of a function after a restore.** A restored function can run without readable source. `kernel source` needs an identified binding and readable source within the size limit. When the file of its cell is still there, `inspect.getsource(f)` works, and a traceback shows the lines of its cell. When the file of the cell is missing, the start text has a `source` warning (`source c-4: the cell file is missing`), and `inspect.getsource` raises `OSError`. `names --defs` shows the definitions and signatures that it can read.
 - **Submodules at a restore.** For a saved package name (for example `urllib`), the snapshot can record the loaded submodules that are attached to it (`urllib.request`). The list has a time limit and holds at most 64 submodules for each saved name. The restore tries to import them. An import that fails, or that does not end in time, gives an `import` warning; the name of the module still comes back. A snapshot of an older build has no such record.
 - **A name that the snapshot skipped.** After a sleep, a stop, or a crash, the `KERNEL` line shows the count and the names (`KERNEL sleeping · 12 names saved 2h ago · 2 not saved: out, agy_strings · the next exec restores them`), and `status` and the notice show `Not saved in the snapshot: sock (TypeError: cannot pickle 'socket' object)`. The `re.Match` values are one item: `3 re.Match not saved (m, m2, mm)`. After the restore, the same names are in the line `[kernel started · … · lost: sock]` and in `Lost at the last restore: sock (<reason>)`. That line shows only after a restore. In the state `stopped`, the names of a stop whose snapshot failed show as `Lost at the stop: …`. `flint orbh kernel status` shows a skipped name one time: in the line `Not saved in the snapshot: …` when the notice has that line, else on the `Snapshot:` line (`Snapshot: 02:16 · 36 names · 27 719 bytes · skipped: h, m`). The notice has the line only when the kernel sleeps, is stopped, or crashed, and it can drop the line to stay within its limit. Each of these lines names the skipped names of the last snapshot only. A name that an earlier snapshot skipped, and that no cell made again, is in no later line. So read the start line of the `exec` after each restore (`lost: …` names at most ten names; `flint orbh kernel status` gives more), and make each lost name again that you still need.
 - **The names that a crash lost.** The host reads the full list of names at each cell end. After a crash or a kill, the names of that list that the snapshot does not have are lost. `status` and the notice show `Lost in the crash (set after the last snapshot): delta, epsilon`, with ` (the list can be incomplete)` when the list was cut or a cell ran after the last read. The start line of the next `exec` names them too (`lost in the crash: delta`). The line keeps the loss of each crash since the last normal start, and `status` shows it also when the host died with its kernel. It stays after the restore. It goes at the next start after a normal stop or sleep, at a restart, and at a stop with `--discard`. A restart also drops the kept list of names.
@@ -404,14 +404,14 @@ Lost at the last restore: 1 re.Match not saved (m), conn (TypeError: cannot pick
 Read: flint orbh kernel status | names | cells
 ```
 
-The order of the lines is: State, Functions, Names, Running, Not reported yet, Lost in the crash, Not saved in the snapshot, Lost at the last restore (or Lost at the stop), Read. A line with no data is not shown. `Functions` names the functions and classes of the session. `Names` names the other names, with no start helper. In the state `stopped`, it can also name imported modules and the builtins that saved functions use: a restore binds each builtin that a restored function uses as a global name (for example `enumerate`), and a snapshot of an older build has these names too. When the notice is for another session or store, each command of the `Read:` line has the target (`--session <id>`). When you read the notice, the names that remain are in the kernel: use them, and do not load the data again. Read the code of a function with `flint orbh kernel source <name>`, and the signatures with `flint orbh kernel names --defs`. A `Lost …` line says what was lost at that event. It does not prove that a name is absent now. Before you make a name again, check it in a cell: `print('<name>' in globals())`. That check proves that a name is there or absent. `flint orbh kernel names` can show that a name is there, but a name that it does not show is not proved absent: the list stops at 200 names and leaves out some types.
+The order of the lines is: State, Functions, Names, Running, Not reported yet, Lost in the crash, Not saved in the snapshot, Lost at the last restore (or Lost at the stop), Read. A line with no data is not shown. `Functions` names the functions and classes of the session. `Names` names the other names, with no start helper. In the stopped state, `Names` can also include imported modules and builtins saved with a function, such as `enumerate`. The names shown depend on the snapshot. When the notice is for another session or store, each command of the `Read:` line has the target (`--session <id>`). When you read the notice, the names that remain are in the kernel: use them, and do not load the data again. Read the code of a function with `flint orbh kernel source <name>`, and the signatures with `flint orbh kernel names --defs`. A `Lost …` line says what was lost at that event. It does not prove that a name is absent now. Before you make a name again, check it in a cell: `print('<name>' in globals())`. That check proves that a name is there or absent. `flint orbh kernel names` can show that a name is there, but a name that it does not show is not proved absent: the list stops at 200 names and leaves out some types.
 
 ## The Lifecycle
 
 | Event | What occurs |
 |---|---|
 | First start | The first `exec` starts the host and the kernel. The first use on a machine makes the Python environment and can take some minutes; stderr then shows `Preparing the Python of the kernel (first use on this machine)…`. |
-| Each start | A kernel host of this build binds the start helpers, then restores the snapshot. A name of the snapshot wins over a start helper of the same name. |
+| Each start | The host tries to install the start helpers before it restores the session names. A name of the snapshot wins over a start helper of the same name. |
 | Checkpoint | 30 seconds after the last cell ended, when no cell runs, the host saves a snapshot (at most one each 60 seconds). `ORBH_KERNEL_CHECKPOINT=0` stops it. |
 | Idle sleep | No cell, no command, and no client for `ORBH_KERNEL_IDLE_SECONDS` (default `1800`): a snapshot, then the kernel ends. The state is `sleeping`. The next `exec` restores the names. A read verb (`status`, `cells`, `result`, `names`, `source`, `commands list`, `commands tail`) does not reset the idle time, and a `source` read of a sleeping kernel leaves it asleep. The other verbs reset it. The `KERNEL` line shows the time left: `… · idle · sleeps in 28s`. |
 | Crash | The Python process ended with no stop (also `os._exit(status)`). The running cells become `lost`. The `bash()` commands of the kernel are stopped. The state is `crashed`. A message comes only when the crash lost a cell or a command. The next `exec` restores the last snapshot and names the names that the crash lost. |

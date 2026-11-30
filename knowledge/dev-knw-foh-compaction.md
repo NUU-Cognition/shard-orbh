@@ -89,7 +89,7 @@ The Orbh kernel of the session is a process that Orbh owns, not the harness. A c
 - **An end can come two times.** The end of a cell that the old context saw can come again as a `KERNEL RESULT` message. Do not run the work again because of that.
 - **After a compaction of the harness.** The run and the kernel stay, and no notice comes. Read the `KERNEL` line of the Page, or run `flint orbh kernel status`.
 
-Use the names of the kernel. Do not load the data again. `flint orbh kernel names --defs` gives the signature of each function, and `flint orbh kernel source <name>` gives its code when it can read it (a restore warning names a missing source). The kernel is in [[dev-knw-foh-kernel]].
+Use the names of the kernel. Do not load the data again. `flint orbh kernel names --defs` lists the signatures it can read, and `flint orbh kernel source <name>` gives the code when it can read it (a restore warning names a missing source). The kernel is in [[dev-knw-foh-kernel]].
 
 ## Compacting into a different profile
 
