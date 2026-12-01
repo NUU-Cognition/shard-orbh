@@ -669,9 +669,14 @@ flint orbh lane focus <lane>
 ```bash
 flint orbh page
 flint orbh page status [id] [--json]
-flint orbh list [--print] [--wide] [--subagents] [--json] [-a|--all] [-s|--stats] [--detached] [--fleet <handle>]
+flint orbh list [--print] [--wide] [--subagents] [--json] [-a|--all] [--archived] [-s|--stats] [--detached] [--fleet <handle>]
 flint orbh list --status awaiting
+flint orbh archive run [--dry-run] [--older-than-days <n>]   # Move old terminal session spools to .orb/archive (only a person runs it)
+flint orbh archive list [--json]                            # The sessions in the archive tier
+flint orbh archive restore <id>                             # Move one archived session back to the live store
 ```
+
+**Archived sessions.** No process archives a session by itself: the orchestrator has no archive step (Task 790). `flint orbh archive run` moves the terminal sessions older than 7 days (`--older-than-days`, `ORBH_SPOOL_ARCHIVE_AGE_DAYS`) to `.orb/archive/`. The plain list and the cockpit read only the live tier. `flint orbh list --archived` adds the archived sessions, each with the mark `archived` (`--all` reads them too), and opens the cockpit on the All view with them shown. In the cockpit, the key `A` shows or hides the archived sessions; the All view then has the chip `archived`. `inspect`, `timeline`, and a continue read an archived session by its id.
 
 `page status` prints how a Page reaches the session, and it consumes no event. Its `MODE` line is `managed` (the manager submits Pages through the harness connection), `held` (a compaction hold suspends delivery), or `unmanaged` (events wait for the next Page read or turn boundary). It also shows the hold, the link, the last event, and a pending Page. `--json` gives the mode as `deliveryMode`; an unmanaged live session has the reason `no-harness-connection`, `agentNotification` is `structured-transport` or `none`, and the JSON has no field `lease`.
 

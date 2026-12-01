@@ -202,11 +202,12 @@ The per-machine orchestrator provides supervision, recovery and wake delivery â€
 | 16 | station-ensure | 60 s | Triggers a station with queued work and no live bound session, under a locked claim. |
 | 17 | cron | 60 s | Fires due cron schedules as new headless sessions. |
 | 18 | workflow-reporter | 300 s; off unless `ORBH_WORKFLOW_HEAL=1` | Reports workflow clauses that fired with no result (report only). |
-| 19 | spool-archive | 6 h and at the first tick; on unless `ORBH_SPOOL_ARCHIVE_SWEEP=0` | Moves old terminal session spools into the archive tier. |
-| 20 | liveness | 60 s | Reconciles stranded runs of sessions that are `working` with no running run. |
-| 21 | compaction | 60 s | Runs the pending compaction requests. |
-| 22 | un-returned-reaper | each tick | Return discipline: at most two resumes of a turn that ended with no `return`, then `failed-unreturned` and awaiting. |
-| 23 | stall | 60 s | Finds alive-but-stuck sessions from the new bytes of each live transcript and sends one advisory notice for each stall episode. It never kills. |
+| 19 | liveness | 60 s | Reconciles stranded runs of sessions that are `working` with no running run. |
+| 20 | compaction | 60 s | Runs the pending compaction requests. |
+| 21 | un-returned-reaper | each tick | Return discipline: at most two resumes of a turn that ended with no `return`, then `failed-unreturned` and awaiting. |
+| 22 | stall | 60 s | Finds alive-but-stuck sessions from the new bytes of each live transcript and sends one advisory notice for each stall episode. It never kills. |
+
+No step moves a spool into the archive tier (Task 790). Only a person does: `flint orbh archive run` moves the old terminal session spools to `.orb/archive/`, `flint orbh archive list` lists them, and `flint orbh archive restore <id>` moves one back. `flint orbh list --archived` and the key `A` of the cockpit show the archived sessions.
 
 There is no separate scheduled-wake retry sweep: step 13 delivers a due `--wake-at` wake with no grace. Recovery is retried from durable spool facts, so a failure delays a delivery and does not lose it. The orchestrator does not exit while a keep-alive reason holds: a headless or subagent session that is not terminal, a configured human channel or agent-discord bridge, pending station work, an enabled cron schedule, or a connected change-feed client. It never makes an agent-level `interrupt` decision.
 
