@@ -31,6 +31,8 @@ Read occupancy from the **`CONTEXT` line of your Page** — `flint orbh page`, o
 
 `flint orbh context [id] [--json]` reads the same number directly. It self-targets via `ORBH_SESSION_ID` and neither renders nor mutates the Page, which makes it the cheap poll for the 80% threshold when you only want occupancy and not a full Page render.
 
+**A harness that compacts by itself (Task 805).** agy compacts its context in place at about half of the model window: a `CHECKPOINT` step with a summary and no size. The `CONTEXT` line names the point (`· agy compacts at ~524.3k`), and the 80% advisory does not fire before it. Right after the `CHECKPOINT`, the line says `compacted · no usage yet`; after the next request, it shows the new size. Orbh reads the occupancy of agy from its native transcript first, because the spool mirror can still hold the usage before the compaction. When the transcript of the current run declares another Orbh session as its owner, the line is `⚠ BINDING …` and Orbh reads no transcript for the run: `flint orbh bindings` lists such runs, and `--repair` binds an ended run to its own conversation.
+
 ## The doctrine: three verbs
 
 Compaction spans two contexts, so it takes three verbs — two on the way out, one on the way in.
