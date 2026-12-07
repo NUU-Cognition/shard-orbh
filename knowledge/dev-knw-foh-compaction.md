@@ -131,6 +131,14 @@ One deliberate consequence: a successor that never runs `finish` leaves the mark
 
 (`held` is deliberately not called "parked" — `retention: 'parked'` and the legacy `park` spelling of `return --await` already mean other things.)
 
+## A person runs `compact start` in the pane
+
+A person can run `compact start` in the pane of an interactive session, for example `!flint orbh compact start` in the agy TUI. The harness does not give the output of that command to the model, and no turn starts. So in an interactive Codex or agy session with a live manager, `compact start` sends its instructions to the agent as a **command action** (`prepare-compaction`): the manager sends it through the hold (Codex: the App Server; agy: `SendUserCascadeMessage` of its language server, so an idle agent starts a turn), and the command prints only `ACTION <id>` and the claim instruction.
+
+- **When you get a command action, claim it first:** `flint orbh command-action claim <id>`. The claim gives the full instructions one time. When the claim answers `ALREADY CLAIMED`, do not start a second compaction. When you ran `compact start` yourself, you get the action too: claim it, and continue only the work that you own.
+- **When Orbh cannot send the action**, `compact start` prints the full instructions and one more line: `No agent turn starts from this command: <the cause>`. The causes: the agy link has no native thread yet (it binds at the next Orbh command of the agent), the session has no live harness connection, or the harness takes no command actions (Claude Code). The hold stays set. Tell the agent to continue the compaction, or run `flint orbh compact abort`.
+- An uncertain send is never sent again by itself: inspect it with `flint orbh command-action recover <id>`. A send that the harness refused before it took it (an agy token that is no longer valid) stays pending, and the next bound offer sends it.
+
 ## Scratch: your temporary files and your durable working memory
 
 `<orbRoot>/spaces/<space>/spools/<sessionId>/scratch/` is a reserved directory created with the spool. It is keyed to the **session id**, so its contents survive compaction by exactly the construction that keeps the inbox and jobs valid — nothing moves. The handoff lives there, and so can anything else a context wants its successor to inherit: drafts, notes, intermediate analysis. Nothing is cleaned automatically; the accumulation is traceability.
