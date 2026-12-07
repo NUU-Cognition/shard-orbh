@@ -26,12 +26,14 @@ orb:
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
   - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
   - "@v1/nuucognition/session/5dfde5a5-221a-4e1b-bddc-dad3cb23b976#flint/nuu-orbh"
+  - "@v1/nuucognition/session/df8d8b0a-eb2e-4c12-9aa9-e13bafc193c1#flint/nuu-orbh"
 orbh-fleet:
   - kinship-1020
   - objects-finder-1105
   - orbh-kernel-763
   - placement-1123
   - kernel-plan-1130
+  - kernel-impl-1208
 ---
 
 # Knowledge: Flint OrbH CLI Reference
@@ -349,7 +351,7 @@ flint orbh kernel cells [--running]                        # id, state, time, de
 flint orbh kernel commands [list] | tail <id> [--lines <n>] | kill <id>   # The bash() commands of the kernel
 flint orbh kernel names [--defs] [--size]                  # The names with the type and the size; --defs: functions first, with the signature
 flint orbh kernel source <name>                            # The source of a function or a class (also while the kernel sleeps)
-flint orbh kernel interrupt [cell] [--all]                 # Stop a cell
+flint orbh kernel interrupt [cell] [--all]                 # Stop a cell, and the command of an await bash(cmd) that it waits in
 flint orbh kernel status                                   # The Page line and the details
 flint orbh kernel snapshot                                 # Save a snapshot now
 flint orbh kernel restart [--keep]                         # A new kernel; --keep keeps the names
@@ -363,7 +365,7 @@ flint orbh kernel stop [--discard]                         # Snapshot and stop; 
 - `result`, `cells`, `names`, `source`, `status`, `interrupt`, `commands`, `snapshot`, and `stop` never start a kernel. `result`, `cells`, `names`, `source`, and `status` read the files when no kernel runs.
 - When you omit `--session`, `ORBH_SESSION_ID` contains the full id, and no option or environment value selects the store, the CLI checks the store of the current folder and the store of `ORBH_CWD`, also from a folder outside each Flint. `--orb-root <store>` selects a store explicitly.
 - A session that ended runs no new code: `exec` and `restart` refuse. An archived session must be restored first.
-- The session end (`return --finish`, `close`) stops the kernel with a snapshot. `return --await` keeps it.
+- The session end (`return --finish`, `close`) stops the kernel and removes its snapshot: a revive starts with no saved names. `return --await` keeps the kernel (the idle kernel of an awaiting subagent sleeps with a snapshot). `flint orbh kernel stop` saves a snapshot.
 - Each end form, the message, names and snapshots, the lifecycle, and the rules of use are in [[dev-knw-foh-kernel]].
 
 ### Event Subscription (`session await`)
