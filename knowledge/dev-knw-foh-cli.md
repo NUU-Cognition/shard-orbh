@@ -365,7 +365,7 @@ flint orbh kernel stop [--discard]                         # Snapshot and stop; 
 - `result`, `cells`, `names`, `source`, `status`, `interrupt`, `commands`, `snapshot`, and `stop` never start a kernel. `result`, `cells`, `names`, `source`, and `status` read the files when no kernel runs.
 - When you omit `--session`, `ORBH_SESSION_ID` contains the full id, and no option or environment value selects the store, the CLI checks the store of the current folder and the store of `ORBH_CWD`, also from a folder outside each Flint. `--orb-root <store>` selects a store explicitly.
 - A session that ended runs no new code: `exec` and `restart` refuse. An archived session must be restored first.
-- The session end (`return --finish`, `close`) stops the kernel and removes its snapshot: a revive starts with no saved names. `return --await` keeps the kernel (the idle kernel of an awaiting subagent sleeps with a snapshot). `flint orbh kernel stop` saves a snapshot.
+- The session end (`return --finish`, `close`) asks the kernel to stop and removes its snapshot. The return prints one `kernel:` line with the result. A revive starts with no saved names only after that line confirms the removal; after each other line, read the state with `flint orbh kernel status`. `return --await` keeps the kernel (the idle kernel of an awaiting subagent sleeps with a snapshot). `flint orbh kernel stop` saves a snapshot.
 - Each end form, the message, names and snapshots, the lifecycle, and the rules of use are in [[dev-knw-foh-kernel]].
 
 ### Event Subscription (`session await`)
