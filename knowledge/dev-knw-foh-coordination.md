@@ -14,7 +14,9 @@ orb:
   - "@v1/nuucognition/session/9010418b-f6be-418d-8b5c-95dfff830c8a#flint/nuu-orbh"
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
   - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
+  - "@v1/nuucognition/session/df8d8b0a-eb2e-4c12-9aa9-e13bafc193c1#flint/nuu-orbh"
 orbh-fleet: placement-1123
+  - kernel-impl-1208
 ---
 
 # Knowledge: Orbh Session Coordination
@@ -245,7 +247,7 @@ flint orbh fork --parallel <n> [--prompt-file <file>]… [--fleet <handle>] ["<p
 ```
 
 - **`ping`** runs one unattended inference turn and prints its returned string. When you want a single answer and not a managed child, this is far cheaper than a full `request` dispatch. `-c <predecessorId>` continues a returned ping in a new spool.
-- **`switch`** is the mode-transition primitive: it ends the **run**, not the session, flips the durable mode, and relaunches in the other harness shape with a synthetic pickup prompt. It exists because awaiting means different things on each side — headless awaiting is *push* (the orchestrator sweep resumes you), interactive waiting is *pull* (a live pane, and the human is the waiter). Flags are direction-exclusive: `--force`/`--here`/`--no-launch` are interactive-only, `--await`/`--resume` are headless-only and mutually exclusive. `switch interactive --force` **takes a subagent out from under a live collector** — the dispatcher is not left hanging: it receives a liveness notice and its wait settles with the `adopted` verdict. This is not the place verb `flint orbh adopt`.
+- **`switch`** is the mode-transition primitive: it ends the **run**, not the session, flips the durable mode, and relaunches in the other harness shape with a synthetic pickup prompt. `switch interactive --no-launch` starts nothing: it prints the command that opens the session, and the session keeps its retention state (a parked session stays parked until that command starts its next run). It exists because awaiting means different things on each side — headless awaiting is *push* (the orchestrator sweep resumes you), interactive waiting is *pull* (a live pane, and the human is the waiter). Flags are direction-exclusive: `--force`/`--here`/`--no-launch` are interactive-only, `--await`/`--resume` are headless-only and mutually exclusive. `switch interactive --force` **takes a subagent out from under a live collector** — the dispatcher is not left hanging: it receives a liveness notice and its wait settles with the `adopted` verdict. This is not the place verb `flint orbh adopt`.
 - **`fork`** is different in kind: it creates a **new detached interactive session** seeded from the source's conversation transcript. The source is untouched and keeps running, and its obligations stay with it. `--compact` seeds the fork with a distilled `HANDOFF_ARTIFACT_V1` seed of the source, not its whole transcript. `--parallel <n>` makes N forks with the same context. A fork of a session in an active wisp joins that wisp: it shares the wisp memory and the wisp name in its title. The full rules are in [[dev-knw-foh-identity]] § Fork and Parallel Fork. Contrast `compact handoff --into`, which relaunches the *same* session id ([[dev-knw-foh-compaction]]).
 
 Durable coordination objects — stations, workers, orb agents, cron schedules — are in [[dev-knw-foh-machinery]].

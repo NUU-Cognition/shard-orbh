@@ -23,12 +23,14 @@ orb:
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
   - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
   - "@v1/nuucognition/session/5dfde5a5-221a-4e1b-bddc-dad3cb23b976#flint/nuu-orbh"
+  - "@v1/nuucognition/session/df8d8b0a-eb2e-4c12-9aa9-e13bafc193c1#flint/nuu-orbh"
 orbh-fleet:
   - kinship-1020
   - objects-finder-1105
   - orbh-kernel-763
   - placement-1123
   - kernel-plan-1130
+  - kernel-impl-1208
 ---
 
 # Knowledge: The Page, Page Delivery, Jobs & Procedures
@@ -137,7 +139,8 @@ KERNEL stopped · snapshot with 57 names · 2 re.Match not saved (m, m2) · 1 no
 - `BLOCKED by <cell> for <time>` (or `BLOCKED by native code`) means that code blocks the loop. A new cell does not start while the loop is blocked: after 5 seconds, `exec` can refuse it as busy, and the refusal names the cell when the host can identify one (with `--queue`, it waits). Interrupt the blocking cell (`flint orbh kernel interrupt <cell>`), or wait for it.
 - `sleeping` and `crashed` show the snapshot: the next `exec` restores its names. A crash of an idle kernel sends no message: this line, `status`, and the notice are then the only report.
 - `<n> not saved: <names>` (in `sleeping`, `crashed`, and `stopped`) names the names that the snapshot skipped: the next `exec` does not restore them. The `re.Match` values are one item: `2 re.Match not saved (m, m2)`. The reasons are in `flint orbh kernel status` (`Not saved in the snapshot: …`).
-- The line gives only the count of the names. The `[kernel-state]` notice and `flint orbh kernel status` name them, the functions first (`Functions (3): …`, then `Names (38): …`).
+- The line gives only the count of the names. When the session has functions or classes, the Page shows one more line under the `KERNEL` line: `Functions (2): load(path), save(data)` (each function with its signature when the kernel host has it, at most 300 characters). The `[kernel-state]` notice and `flint orbh kernel status` name the functions first (`Functions (3): …`), then the other names (`Names (38): …`).
+- After an interactive resume with no prompt, the `[kernel-state]` notice follows these lines on the first Page of the run. A read of a copy of the store (`flint orbh page <id> --orb-root <copy>`) and `flint orbh page run core/kernel` show the notice and leave it pending: the next plain Page of the session shows it again.
 - `<n> ends not reported (<cells>)` names the cells whose end did not reach the session yet. The host sends their `KERNEL RESULT` message. Read one with `flint orbh kernel result <cell>`.
 - The line has at most 200 characters. Each value of the kernel in it is data: escaped to one line and cut. The read never blocks: a status file that is not a regular file, or that is larger than 256 KiB, gives no line, and so does a file that it cannot read. A snapshot-only render gives no line.
 - The line does not show the names that a crash or a restore lost: read the `[kernel-state]` notice or `flint orbh kernel status` (`Lost in the crash …`, `Lost at …`).

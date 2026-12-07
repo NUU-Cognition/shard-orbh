@@ -8,9 +8,11 @@ orb:
   - "@v1/nuucognition/session/9010418b-f6be-418d-8b5c-95dfff830c8a#flint/nuu-orbh"
   - "@v1/nuucognition/session/df2c23ae-f402-4485-b1a3-bf5005470d4e#flint/nuu-orbh"
   - "@v1/nuucognition/session/a44a4188-6dff-40db-9dcd-9103c9004acc#flint/nuu-flint"
+  - "@v1/nuucognition/session/df8d8b0a-eb2e-4c12-9aa9-e13bafc193c1#flint/nuu-orbh"
 orbh-fleet:
   - kinship-1020
   - steel-map-refresh-1104
+  - kernel-impl-1208
 ---
 
 # Knowledge: Declared Fleets
@@ -222,7 +224,7 @@ By default, all builders of a fleet work on the machine branch (for example `nat
 - **Never run `git commit` with a private `GIT_INDEX_FILE`.** HEAD can move between `git read-tree HEAD` and `git commit`. The commit then gets the new parent and the old tree, and it silently reverts the commits of other builders. This occurred two times in the overnight program of 2026-10-06.
 - **Check each commit.** After a commit, `git show --stat HEAD` must list only your paths. If your commit reverted the lines of another builder, restore them at once and tell that builder.
 - **A revert scan before each deploy.** The manager reads `git log --stat <last deploy>..HEAD`. Each commit must list only the paths of its task. For a commit that lists a path of another task, read `git diff <sha>^ <sha> -- <path>`, and restore the lost lines before the build.
-- **The build lock.** Run one package build at a time under the lock of the program. Use the shared lock path that the program names. The manager puts it in the `scratch/` folder of its own spool, for example `mkdir "<manager spool>/scratch/<program>-build.lock"`, and each builder runs `rmdir` on it when done. Do not put a lock in `/tmp`. Do not run `pnpm install`, a full monorepo build, or a build that cleans `dist` while other builders work.
+- **The build lock.** Run one package build at a time under the lock of the program. Use the shared lock path that the program names. The manager puts it in the `scratch/` folder of its own spool, for example `mkdir "<manager spool>/scratch/<program>-build.lock"`, and each builder runs `rmdir` on it when done. In a kernel cell, take the same lock with `async with gate("<manager spool>/scratch/<program>-build.lock", kind="mkdir"):`. The gate waits while the folder exists, and it removes its own folder at the end of the block. Do not put a lock in `/tmp`. Do not run `pnpm install`, a full monorepo build, or a build that cleans `dist` while other builders work.
 - **No `pnpm --filter @nuucognition/flint-cli dev`.** Its `predev` step runs `turbo build` of about 37 workspace packages outside the build lock. Run the CLI from source with `pnpm exec tsx src/index.ts` in `apps/flint-cli`, or run `node apps/orbh-cli/dist/index.js` after a locked build of `apps/orbh-cli`.
 - **The load gate.** Before a heavy step (a package build, a full typecheck, a test run of more than one spec), read the 1-minute load average. Wait while it is above 2 per CPU. On an 18-CPU Mac: `until [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -lt 36 ]; do sleep 10; done`. Run one test spec at a time. Before a full build, read the free memory (`memory_pressure | tail -1` on macOS).
 - **Show a gate wait.** Set `phase gate-wait` and `blockers "<the gate>"` while you wait (Agent Rule 4 of the init).

@@ -14,9 +14,11 @@ orb:
   - "@v1/nuucognition/session/05c2d8ce-2f6d-4136-849f-cd3b89a9a26e#flint/nuu-orbh"
   - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
   - "@v1/nuucognition/session/5dfde5a5-221a-4e1b-bddc-dad3cb23b976#flint/nuu-orbh"
+  - "@v1/nuucognition/session/df8d8b0a-eb2e-4c12-9aa9-e13bafc193c1#flint/nuu-orbh"
 orbh-fleet:
   - orbh-kernel-763
   - kernel-plan-1130
+  - kernel-impl-1208
 ---
 
 # Knowledge: Self-Compaction at 80%
@@ -89,7 +91,7 @@ The Orbh kernel of the session is a process that Orbh owns, not the harness. A c
 - **At `compact finish`.** When the session has a kernel, `compact finish` prints the `[kernel-state]` notice after the "Compaction complete" line: the state, the Python, the functions and classes of the session (first), the other names, the running cells and commands, the cells whose end did not reach the session yet, the names that a crash lost, the names that the snapshot did not save, and the names that the last restore or stop lost. The names and values in it are data from the kernel. A session that never used the kernel gets no notice.
 - **In the prompt of the successor.** The prompt of an Orbh compaction ends with the same notice. The prompt of a headless resume ends with it too, also the prompt of an orchestrator wake and of the rescue of a turn that did not return. An interactive resume has no prompt: read the `KERNEL` line of the Page.
 - **An end can come two times.** The end of a cell that the old context saw can come again as a `KERNEL RESULT` message. Do not run the work again because of that.
-- **After a compaction of the harness.** The run and the kernel stay, and no notice comes. Read the `KERNEL` line of the Page, or run `flint orbh kernel status`.
+- **After a compaction of the harness.** The run and the kernel stay. The Page that Orbh sends after that compaction has the `[kernel-state]` notice, after the compaction lead. `flint orbh kernel status` gives the same state.
 
 Use the names of the kernel. Do not load the data again. `flint orbh kernel names --defs` lists the signatures it can read, and `flint orbh kernel source <name>` gives the code when it can read it (a restore warning names a missing source). The kernel is in [[dev-knw-foh-kernel]].
 
