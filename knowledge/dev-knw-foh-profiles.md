@@ -237,8 +237,8 @@ flint orbh compact handoff --into <runtime/profile> [--account <name>]
 
 A self-target verb, the sibling of `auth migrate` (which also takes `--session <id>` for another session; `profiles switch` does not). It closes the run at a turn boundary, commits the new profile (and the model that profile pins), and **resumes the same native session id** under the new model/effort. Nothing on disk moves; the account home is unchanged.
 
-- **Interactive**: the pane swaps its child in place and you keep talking.
-- **Headless / subagent**: nothing is respawned — the stored profile is reapplied at every spawn, so the switch lands at the session's next wake. A live turn is **killed** at a deliberate boundary (`endReason: profile-switched`) rather than refused: a running child's argv is already fixed, so leaving it alive would record a profile it is not using.
+- **A session in a pane**: the pane manager closes the harness and resumes the same conversation in the same pane on the new profile. The pane stays, and you keep talking. This applies to an interactive session, and also to a headless session that `flint orbh i --continue` attached to a pane: the attach keeps the mode `headless`, so the switch reads the row of the pane manager, not the mode. A pane manager of an older build cannot switch a headless session in its pane: the switch then refuses, changes nothing, and tells you to exit the pane and attach the session again.
+- **A session with no pane** (headless or subagent): a detached executor ends the live run at a deliberate boundary (`endReason: profile-switched`) and relaunches the same session at once, with no pane, on the new profile. A live turn is **killed**, not refused: the arguments of a running child are fixed, so a live child would record a profile that it does not use.
 - **Cross-runtime is refused**, with the compaction commands printed. A conversation cannot cross runtimes; that is not a limitation of the verb but of what a native transcript is.
 - A bare runtime is refused — the target must be an explicit `runtime/profile` registry key.
 
