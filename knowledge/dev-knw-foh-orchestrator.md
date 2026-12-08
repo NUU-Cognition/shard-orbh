@@ -11,6 +11,8 @@ orbh-sessions:
 orb:
   - "@v1/nuucognition/session/9dec72c8-9976-4f52-a467-adc0f1647f4d#flint/nuu-orbh"
   - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
+orbh-fleet: shard-update-1209
 ---
 
 # Knowledge: Orbh Orchestration
@@ -63,9 +65,7 @@ Subagents default to `return --finish`. Grant `--await` only when you genuinely 
 
 ## Parallel Fan-Out
 
-For a small fan-out, start several background `request -q` calls. Each completion is independently correlated and delivered. For wide fan-out or a manager that should release its harness between waves, use agent jobs:
-
-> **Temporary rule (Report 076, defect D1).** Until Task 712 is done and its build is the live CLI, do not start many concurrent `request -q` calls from one parent. They fail on the lock `<parent>.dispatch-reservations.lock` after 15 to 55 seconds, and a child can start while its collector exits 1 with no child id. Dispatch parallel children with `job run --agent` and a group barrier (below), or start one `request -q` at a time, about 15 seconds apart. When a `request -q` exits 1, read `flint orbh list` before you dispatch again: collect a child that exists with `flint orbh wait <id>`.
+For a small fan-out, start several background `request -q` calls. Each completion is independently correlated and delivered. For wide fan-out or a manager that should release its harness between waves, use agent jobs with a group barrier:
 
 ```bash
 flint orbh job run --agent codex/s61xh "<prompt A>" --group wave-1
@@ -178,46 +178,41 @@ Each rule prevents a failure that the NUU Flint session audit (Report 051) found
 
 The per-machine orchestrator provides supervision, recovery and wake delivery — not task planning. It is not a waiter janitor; there are no per-session waiter processes to keep alive. The source is `packages/orbh/src/orchestrator/` (`supervisor.ts`, `tick.ts`, `sweeps/`) of the Flint monorepo.
 
-**The supervisor** heartbeats its lease each second and starts one sweep tick every 15 s. It also supervises the manager processes: it reaps dead managers and orphaned runtime groups. That is not a step of the tick. After each tick it compares the build stamp that it loaded with the stamp on disk (`dist/.build-stamp.json` or `dist-dev/.build-stamp.json`). When a newer build is on disk for at least 10 s, it hands off between ticks to a successor that loads the new build, so no tick and no resume is cut (Task 723). A source run (`tsx`) never reloads.
+**The singleton** is an exclusive SQLite lock on `<orbh home>/orchestrator.lock.sqlite`. The process that holds the lock is the orchestrator. The operating system drops the lock when the process ends, so the lock has no heartbeat and no stale state. The supervisor also supervises the manager processes: it reaps dead managers and orphaned runtime groups.
 
-**The tick** runs these steps in this order. "Each tick" means every 15 s; a step with a cadence runs when that time has passed since it last completed.
+**A new build.** The supervisor watches the build stamp on disk (`dist/.build-stamp.json` or `dist-dev/.build-stamp.json`). About 10 s after the last change of the stamp, it hands off to a successor that loads the new build. The successor loads first; when it cannot load, the old process keeps the lock and its code. No resume is cut (Task 723). A source run (`tsx`) never reloads.
 
-| # | Step | Cadence | What it does |
-|---|---|---|---|
-| 1 | sweep-pass | each tick | Lists the sweep-index markers of every scope and reads each marked spool projection whose file changed (a full pass every 5 min). The other steps read this pass from memory. |
-| 2 | process-reap | each tick | Probes every row of the process registry; reaps dead and orphaned auxiliary processes. |
-| 3 | change-feed-service | each tick | Starts the machine change-feed socket service on the first tick; a no-op after. |
-| 4 | process-log-gc | 1 h | Deletes expired process logs that no registered process uses. |
-| 5 | waiter-reap | each tick | Kills any leftover legacy persistent-waiter process. It spawns nothing. |
-| 6 | human-channel | each tick | Keeps the human-channel Discord bot running where a scope enables it. |
-| 7 | agent-discord | each tick | Keeps the agent-discord bridge running while it is configured. |
-| 8 | job-barrier | each tick | **Enforcement only**: fails the timed-out jobs of a group barrier. It never resumes a session. |
-| 9 | stale-job | 60 s | Reaps dead job wrappers and expired jobs. |
-| 10 | account-usage | 60 s | Starts the usage refresh of the accounts of the fallback lists in the background. |
-| 11 | account-switch | 60 s | Moves a headless session that stopped on a provider limit to a good account of the fallback list (only with a list and `autoMigrate` on). |
-| 12 | limit-resume | each tick | Clears the limit wake of a limited child whose parent is gone or dispatched the same work again, so that step 13 does not resume it. |
-| 13 | **awaiting-wake** | each tick; 6 s settling grace for a message, a barrier, and the other facts; no grace for a due scheduled wake | The wake engine. Resumes an `awaiting` session with one coalesced digest for messages, child results, group-barrier completion, station items, due scheduled wakes (`--wake-at`), terminal jobs, notices, and request and room activity. A change gate skips a session whose spool, children, and rooms did not change since a pass that found no wake. |
-| 14 | dispatch | each tick | Clears stale dispatch stamps and the dispatch ledger (obligations, claims, children) that a dead collector or a Page delivery left. These writes are not wakes. |
-| 15 | awaiting-dormancy | 1 h | Marks an awaiting session with no wake source for 30 days (the default) as dormant. A message or another wake source restores it. |
-| 16 | station-ensure | 60 s | Triggers a station with queued work and no live bound session, under a locked claim. |
-| 17 | cron | 60 s | Fires due cron schedules as new headless sessions. |
-| 18 | workflow-reporter | 300 s; off unless `ORBH_WORKFLOW_HEAL=1` | Reports workflow clauses that fired with no result (report only). |
-| 19 | liveness | 60 s | Reconciles stranded runs of sessions that are `working` with no running run. |
-| 20 | compaction | 60 s | Runs the pending compaction requests. |
-| 21 | un-returned-reaper | each tick | Return discipline: at most two resumes of a turn that ended with no `return`, then `failed-unreturned` and awaiting. |
-| 22 | stall | 60 s | Finds alive-but-stuck sessions from the new bytes of each live transcript and sends one advisory notice for each stall episode. It never kills. |
+**The event engine.** The orchestrator has no fixed sweep cycle. It acts on three inputs:
 
-No step moves a spool into the archive tier (Task 790). Only a person does: `flint orbh archive run` moves the old terminal session spools to `.orb/archive/`, `flint orbh archive list` lists them, and `flint orbh archive restore <id>` moves one back. `flint orbh list --archived` and the key `A` of the cockpit show the archived sessions.
+- **The change journal of each scope** (`.orb/changes/`) and the HOME journal (the registries and the requests of a person). A journal line of a session spool reads that session again and runs the sweeps for it and its parent. An awaiting session gets a wake evaluation when its wake inputs changed.
+- **One deadline heap.** A deadline is a time from a session (a due `--wake-at`, a job bound), the next fire of a cron schedule, a station trigger guard, a stall bound, an owed notice retry, the audit of a scope, or a housekeeping run (process-log GC each hour, dormancy each 24 h).
+- **The close of a process.** The death of a process is the close of its control-socket connection. The close runs the reaps and the sweeps of its scope.
 
-There is no separate scheduled-wake retry sweep: step 13 delivers a due `--wake-at` wake with no grace. Recovery is retried from durable spool facts, so a failure delays a delivery and does not lose it. The orchestrator does not exit while a keep-alive reason holds: a headless or subagent session that is not terminal, a configured human channel or agent-discord bridge, pending station work, an enabled cron schedule, or a connected change-feed client. It never makes an agent-level `interrupt` decision.
+A **start pass** reads each scope one time and runs every sweep. A **shared audit** reads each scope each 30 minutes. It repairs what the journal did not prove. It is the only periodic store read.
+
+The sweeps that an event runs: `awaiting-wake` (the wake engine), `objects`, `notice-retry`, `job-barrier`, `stale-job`, `limit-resume`, `dispatch`, `compaction`, `compaction-hold`, `un-returned-reaper`, `liveness`, `stall`, `station-ensure`, `cron`, `account-usage`, `account-switch`, `awaiting-dormancy`, `process-reap`, `process-log-gc`, `human-channel`, and `agent-discord`.
+
+- **awaiting-wake** resumes an `awaiting` session with one coalesced digest: messages, child results, group-barrier completion, station items, due scheduled wakes (`--wake-at`), terminal jobs, notices, and request and room activity. A message, a barrier, and the other facts get a 6 s settle grace. A due scheduled wake gets no grace.
+- **job-barrier** only enforces: it fails the timed-out jobs of a group barrier. It never resumes a session.
+- **un-returned-reaper** keeps the return discipline: at most two resumes of a turn that ended with no `return`, then `failed-unreturned` and awaiting.
+- **awaiting-dormancy** marks an awaiting session with no wake source for 30 days (the default) as dormant. A message or another wake source restores it.
+- **stall** sends one advisory notice for each stall episode of a live session. It never kills.
+- **account-switch** moves a headless session that stopped on a provider limit to a good account of the fallback list (only with a list and `autoMigrate` on).
+
+No sweep moves a spool into the archive tier (Task 790). Only a person does: `flint orbh archive run` moves the old terminal session spools to `.orb/archive/`, `flint orbh archive list` lists them, and `flint orbh archive restore <id>` moves one back. `flint orbh list --archived` and the key `A` of the cockpit show the archived sessions.
+
+Recovery uses durable spool facts, so a failure delays a delivery and does not lose it. The orchestrator does not exit while a keep-alive reason holds: a headless or subagent session that is not terminal and not dormant, an interactive session with an open person channel (a subscribed object item or an open chat), a configured human channel or agent-discord bridge, pending station work, or an enabled cron schedule. It never makes an agent-level `interrupt` decision.
+
+**When a wake does not come**, run `flint orbh orchestrator sweep` first. It audits the change journal of each scope and asks the orchestrator for one full pass of every scope. `--no-audit` asks only for the pass. `flint orbh orchestrator compat` is retired: it changes nothing.
 
 ```bash
 flint orbh orchestrator status [--json]
 flint orbh orchestrator processes [--json]   # alias: ps — auxiliary-process registry + unregistered ghosts
 flint orbh orchestrator launcher show|adopt|clear   # the machine-canonical launcher aux processes spawn through
 flint orbh orchestrator ensure
-flint orbh orchestrator restart             # hand off to a successor that loads the current build, between ticks
+flint orbh orchestrator restart             # hand off to a successor that loads the build of this CLI
 flint orbh orchestrator reap [--json]
+flint orbh orchestrator sweep [--no-audit] [--json]   # a person's refresh: audit the journals, then one full pass
 ```
 
 See [[dev-knw-foh-fleets]] for declared fleets, [[dev-knw-foh-coordination]] for the full command surface, [[dev-knw-foh-page]] for Page delivery, jobs and barriers, [[dev-knw-foh-machinery]] for stations/cron/workers/workflows, and [[dev-knw-foh-profiles]] for live targets.

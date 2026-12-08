@@ -6,9 +6,11 @@ orb:
   - "@v1/nuucognition/session/833dd8ce-af50-4489-ad77-928b15e875de#flint/nuu-orbh"
   - "@v1/nuucognition/session/df2c23ae-f402-4485-b1a3-bf5005470d4e#flint/nuu-orbh"
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
 orbh-fleet:
   - kinship-1020
   - placement-1123
+  - shard-update-1209
 ---
 
 # Knowledge: Agent Identity and Session Mechanics
@@ -101,7 +103,6 @@ flint orbh wisp leave [--session <id>] [--reason "<why>"] [--json]      # a sess
 
 - **Active.** `wisp gain` makes the wisp with its first session (the origin). `spawn wisp` makes the wisp and starts its first session. A fork of a member joins the wisp (`via fork`), when the wisp is active. `spawn session --as <wisp>` adds a new session of the wisp (`via embody`). `wisp join` adds a session that exists and is in no wisp (`via join`).
 - **A session leaves.** `wisp leave` takes a session out of its wisp. The event is `wisp.left { wispId, sessionId, at, reason?, by? }`. The entry of the session moves from `sessions` to `leftSessions`, with `leftAt`, and stays as history. The last session can leave: the wisp stays active with no session, and `wisp show` says so. A leave is permitted in each state of the wisp. Only an active wisp takes a join.
-- **An older build and `wisp.left`.** An older build ignores the event, so it still shows the session in the wisp. Do not run `wisp leave` on a real store before each process runs the new build ([[dev-knw-foh-placement]] § Wisp Join and Wisp Leave).
 - **Ended.** `wisp end "<reason>"` ends an active wisp. Its sessions keep their link to it.
 - **Consumed.** A consume of the wisp ends it, when each member session is consumed (see § Consume).
 - The events in the Orbh store: `wisp.gained` (with the field `purpose`), `wisp.purposeSet`, `wisp.joined` (`via` is `fork`, `embody`, or `join`; the value `consume` is reserved, and no verb writes it now), `wisp.left`, `wisp.renamed`, `wisp.ended`, `wisp.consumed`, `wisp.kinOrigin`, and `wisp.kinLink`. The wisp is one spool in the Orb space of the Flint, as a fleet is.
@@ -246,7 +247,6 @@ flint orbh birth "<topic>" [<target>] --from <id> [--from <id>…] [--attach] [-
 flint orbh share <target> "<topic>" [--session <source>] [--file <seed file>] [--account <name>] [--json]
 ```
 
-- The live CLI has `share` only after a deploy of the placement build. Run `flint orbh share --help` first.
 - A share sends the seed of a birth (`purpose: seed`, `for: <topic>`) from a source to a session that exists. No obligation moves: the source and the target continue.
 - With `--file`, Orbh checks the seed as the seed of a birth. With no `--file`, a source that is the caller and has an open run refuses with `seed-needed`: it writes the seed itself to the draft path that the refusal prints, then shares it with `--file`. For each other source, the seed turn of a birth runs on the source, with the distiller as the fallback (`writtenBy: reconstructed`).
 - The seed goes to `<target spool>/scratch/share-seed-<source id>-<UTC stamp>.md`. The target gets one message from `orbh:share`. The source records `relations.sharedTo`, and the target records `relations.sharedFrom`.
@@ -337,7 +337,6 @@ flint orbh give <target> [--session <source>] [--json]
 flint orbh give handoff | give cancel [--session <source>] | give decline <source> "<reason>" | give status [<session>]
 ```
 
-- The live CLI has `give` only after a deploy of the placement build. Run `flint orbh give --help` first.
 - A give is an offer of all the work of a source to one target: the reverse of a consume. The obligations move only when the target consumes the source. Until then, the source owns each obligation.
 - A source that gives itself writes its consume handoff (`purpose: consume`) to `<source spool>/scratch/consume-handoff-<target id>.md` and ends its turn with `flint orbh give handoff`. A person or a manager gives a source with `--session`: the consume of the target then asks the source for its handoff.
 - The target accepts with `flint orbh consume <source>`, or declines with `flint orbh give decline <source> "<reason>"`. The source, its manager, or a person can cancel.

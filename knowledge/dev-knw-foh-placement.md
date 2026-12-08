@@ -2,7 +2,10 @@
 description: "Placement — where a session stands now in relation to one other session: the three levels (wisp, session, subsession), the four layers, the placement record and the derived placement, the mirror rule, who can move a session, the place verbs (promote, adopt, manage, release, move, placement) with their records and examples, the collector outcome placed, the hand verbs (share, give, and the changes of consume), wisp join and wisp leave, the rites that write a placement and the lanes, the placement notices, the views, the rites in progress, the tab Live V2 of the cockpit, and reclaim"
 orb:
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
-orbh-fleet: placement-1123
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
+orbh-fleet:
+  - placement-1123
+  - shard-update-1209
 ---
 
 # Knowledge: Placement
@@ -10,10 +13,6 @@ orbh-fleet: placement-1123
 This file tells you where an Orbh session stands now, how it moves, and how a session sends context or work to a session that exists. Read it before you run `flint orbh promote`, `adopt`, `manage`, `release`, `move`, `share`, `give`, `wisp join`, or `wisp leave`.
 
 The design is in NUU Orbh Notepad 111 (# 5 and # 6) and its build contract, "Placement and Handoff Contract" (P0 to P12). Task `jn73xd87` built it (fleet `placement-1123`). Where a node came from is in [[dev-knw-foh-kinship]]. What a node belongs to (its fleet and its parties) is in [[dev-knw-foh-membership]]. The wisp and the consume are in [[dev-knw-foh-identity]].
-
-> [!warning] Deployed on 2026-11-23: check the build first
-> The CLI has these verbs from the build `0a853c63e` of 2026-11-23. An older CLI has no `promote`, `manage`, `release`, `move`, `placement`, `reclaim`, `share`, `give`, `wisp join`, or `wisp leave`, and its `adopt` is the process verb that is now `reclaim`. Run `flint orbh <verb> --help` first: when the CLI of your machine does not list a verb, do not use it.
-> **Do not run `wisp leave` on a real store before each process runs the new build:** the CLI bundle, the Flint server, the orchestrator, and each process manager. An older build ignores the event `wisp.left` (§ Wisp Join and Wisp Leave). `flint orbh orchestrator status` shows the build of the orchestrator, and its column BUILD shows `stale` for each registered process of an older build. A process that started before the deploy can run the older build until it starts again.
 
 ## The Three Levels
 
@@ -418,14 +417,7 @@ flint orbh wisp leave [--session <id>] [--reason "<why>"] [--json]
   sessions: 2
   ```
 
-- **An older build and `wisp.left`.**
-  - The build before the placement build (`8b87421ed6ae`) parses an unknown event type as no event. Thus it ignores `wisp.left`, and it does not stop.
-  - Its fold keeps the session that left in `sessions`.
-  - A write to that wisp by an older build (a fork join, a kin link, a purpose, an end, or a consume) stamps that fold as the cache of the wisp.
-  - The new build stamps the cache with `foldRevision 2`. It folds the log again when a cache has no revision or a lower one. Thus the new build still shows the correct members.
-  - An older build still shows the session that left. An older `wisp gain` on that session can write the old wisp keys back.
-  - The wisp index of the Flint server reads each fold revision. Thus it can show the members of an older cache until the next stamp.
-  - **The rule: do not run `wisp leave` on a real store before each process runs the new build.** After the deploy, the first read of each wisp by the new build folds its log one time and stamps the cache again.
+- **The wisp cache.** The cache of a wisp has `foldRevision 2`. Orbh folds the log again when a cache has no revision or a lower one, so the members are correct after a `wisp leave`.
 - The skills: [[dev-sk-foh-join_wisp]] and [[dev-sk-foh-leave_wisp]].
 
 ## The Rites That Write a Placement, and the Lanes

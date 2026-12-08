@@ -2,7 +2,10 @@
 description: "Release sessions from a managed or a sibling placement (or release this session with --self): they then have no manager and stand beside no session; check the placement and the notices"
 orb:
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
-orbh-fleet: placement-1123
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
+orbh-fleet:
+  - placement-1123
+  - shard-update-1209
 ---
 
 > [!important] THIS FILE IS AN INSTRUCTION. WHEN REFERENCED IT IS MEANT TO BE TAKEN AS AN ACTION.
@@ -12,8 +15,6 @@ Run `flint shard start orbh` if you haven't already.
 # Skill: Release Session
 
 Make one or more sessions free: they then have no manager and stand beside no session. Use it when a managed session or a sibling must stand alone, or when this session leaves its manager.
-
-The live CLI has this verb only after a deploy of the placement build. Run `flint orbh release --help` first.
 
 # Input
 

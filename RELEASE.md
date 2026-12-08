@@ -1,3 +1,16 @@
+# 0.9.3
+
+- **Why this version.** The shard audit 1209 (NUU Operations Task 574, Report 027, fleet `shard-update-1209`) found text that the code of 2026-12-01 to 2026-12-08 made wrong.
+- **The orchestrator is an event engine.** `knw-foh-orchestrator`: the singleton lock, the hand-off to a new build, the three inputs (the change journal of each scope and the HOME journal, one deadline heap, the close of a process), the start pass, the 30-minute audit, the sweeps, the keep-alive reasons (the person channel is new; no change-feed client), and `orchestrator sweep`. The table of the 15-second tick is removed. `knw-foh-page`, `knw-foh-machinery` (cron and station-ensure), `knw-foh-fleets`, and `init-foh` follow.
+- **The temporary rule of Report 076 is removed** from `knw-foh-orchestrator` and `knw-foh-fleets`. A wide fan-out still uses `job run --agent` with a group barrier.
+- **The store layout.** `knw-foh-internals`: `changes/`, `cache/index.db`, `control/`, `writer-epoch.json`, and `archive/`, and the new part Store Verbs (`flint orbh store journal|index|epoch|frontier|transfer`, `orchestrator sweep`).
+- **New CLI text.** `knw-foh-cli`: `flint orbh usage` (tokens and cost, `--tree`, `--fleet`, `usage i`) beside `auth usage`, and the operator read verbs (`primitives`, `control`, `attention`, `stream`, `store`). `knw-foh-coordination`: `message send --revive` to an interactive session. `knw-foh-kernel`: use `restart --keep`, not `--last`.
+- **Objects.** `knw-foh-cli` § Objects and `sk-foh-use_object`: `objects watch` is a read-only view (`--once` is the manual pass; `--interval` is not used); the automatic attachment in NUU Operations (`session_attach` and `session_detach`; do not attach a session by hand), with the shared text of Task 574 on session attachments; the three notice texts, with the mention notice of a topic thread (`read_thread`, `post_in_thread`). `knw-foh-page` § The OBJECTS Block: the warning of a late attachment after 24 hours.
+- **NUU Artifacts: a pointer to the Artifacts shard (`artf`).** `knw-foh-cli` § NUU Artifacts keeps the address forms and the publish command. `sk-foh-publish_artifact` is short: publish a file or a folder, pin, record; `artf` has the shares, the access, the responses, and the other verbs.
+- **The deploy caveats of the placement build are removed**, with the ban on `wisp leave`: `init-foh`, `knw-foh-placement`, `knw-foh-identity`, `knw-foh-kinship`, `knw-foh-coordination`, `knw-foh-cli`, the eight place, hand, and wisp skills, and `wkfl-foh-consume_sessions`.
+- **Droid is removed** from `knw-foh-profiles` and `knw-foh-page`. `agy` is 1.5.25.
+- Requires a Flint CLI of 2026-12-08 or later (flint `5dadd4c2` or later).
+
 # 0.9.2
 
 - **Why this version.** Many Flints of this machine had the text of before the kernel review at the version 0.9.1 (Report 140, R2-8: the same version hid the change from each version check). This version carries the current text to each consumer.

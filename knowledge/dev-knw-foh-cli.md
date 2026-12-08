@@ -1,5 +1,5 @@
 ---
-description: "Core `flint orbh` reference — targets and the default target list, turn dispositions and wake scheduling, awaiting, session verbs, collection, operator lifecycle, the `--with` and `--no-behaviours` flags of shard invocations, the object verbs (`flint orbh objects`: the finder with `find`, `pick`, `open`, and `status`, reads, items, holds, exit codes, and the NUU Objects app), NUU Artifacts (`flint orbh artifacts`: publish, list, get, open, versions, responses, delete; a page that sends a response of its viewer), the Orbh kernel (`flint orbh kernel`: exec, wait, result, cells, commands, names, source, interrupt, status, snapshot, restart, stop), accounts, the kinship and membership verbs (`spawn`, `kin`, `party`), the placement verbs (`promote`, `adopt`, `manage`, `release`, `move`, `placement`), `reclaim`, the hand verbs (`share`, `give`), `wisp join` and `wisp leave`, the lane option `--orchestrator`, the tab Live V2 of the cockpit, store scoping, hygiene surfaces, and deeper references"
+description: "Core `flint orbh` reference — targets and the default target list, turn dispositions and wake scheduling, awaiting, session verbs, collection, operator lifecycle, the `--with` and `--no-behaviours` flags of shard invocations, the object verbs (`flint orbh objects`: the finder with `find`, `pick`, `open`, and `status`, reads, items, holds, exit codes, and the NUU Objects app), the publish of a NUU Artifact (`flint orbh artifacts publish`; the Artifacts shard `artf` has the rest), the attachment of a session in NUU Operations, the object notices, `flint orbh usage`, the operator read verbs, the Orbh kernel (`flint orbh kernel`: exec, wait, result, cells, commands, names, source, interrupt, status, snapshot, restart, stop), accounts, the kinship and membership verbs (`spawn`, `kin`, `party`), the placement verbs (`promote`, `adopt`, `manage`, `release`, `move`, `placement`), `reclaim`, the hand verbs (`share`, `give`), `wisp join` and `wisp leave`, the lane option `--orchestrator`, the tab Live V2 of the cockpit, store scoping, hygiene surfaces, and deeper references"
 orbh-sessions:
   - "[[e07fc648-1ec0-4bf7-bc78-3de4e566702a]]"
   - "[[d1f03280-e10d-413f-a040-70c3a84feb66]]"
@@ -27,6 +27,7 @@ orb:
   - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
   - "@v1/nuucognition/session/5dfde5a5-221a-4e1b-bddc-dad3cb23b976#flint/nuu-orbh"
   - "@v1/nuucognition/session/df8d8b0a-eb2e-4c12-9aa9-e13bafc193c1#flint/nuu-orbh"
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
 orbh-fleet:
   - kinship-1020
   - objects-finder-1105
@@ -34,6 +35,7 @@ orbh-fleet:
   - placement-1123
   - kernel-plan-1130
   - kernel-impl-1208
+  - shard-update-1209
 ---
 
 # Knowledge: Flint OrbH CLI Reference
@@ -256,7 +258,8 @@ flint orbh objects answer <object> <request id> share|handover|refuse   # As the
 flint orbh objects return <object>                                # End the hold (the holder only)
 
 # The watcher
-flint orbh objects watch [--session <id>] [--once [--force]] [--interval <seconds>] [--json]   # Check the subscribed items in the foreground, and send a message for each change
+flint orbh objects watch [--session <id>] [--json]                # A read-only view: the subscribed items and each change of their state; it sends no message
+flint orbh objects watch --once [--force] [--json]               # One manual pass: read the due items (--force: each subscribed item) and send their messages
 
 # The registry of this computer
 flint orbh objects status [--json]                                # One view: the session, its items and holds, the registry, the app, the sign-in, the sources of the finder, the cache; one Next: line for each problem
@@ -264,7 +267,7 @@ flint orbh objects app [up|status|open|stop]                      # The NUU Obje
 flint orbh objects registry [status|bind|unbind] [--json]         # The registry, and the keys that this computer binds
 ```
 
-- Each verb acts on `ORBH_SESSION_ID`, or on `--session <id>`. `watch` with no `--session` checks the items of each session of the store.
+- Each verb acts on `ORBH_SESSION_ID`, or on `--session <id>`. `watch` with no `--session` shows the items of each session of the store. `watch --interval` is accepted and not used.
 - **A person with no session.** With no `ORBH_SESSION_ID` and no `--session`, the actor is a person in a terminal: the computer, `@v1/<org>/computer/<machine>`, for the person of the sign-in. `find`, `pick`, `open`, `get`, `relations`, `walk`, `tools`, `use`, `hold`, and `status` work. `add`, `list`, `show`, `refresh`, and `remove` write the record of a session: they refuse with exit 1 (`no-session`), and the `Next:` line names the same verb with `--session <id>` (the ids: `flint orbh list`).
 - A session has at most 20 items. `flint orbh launch … --object <address or words>[=import|link|link+subscribe]` gives items to a new session (at most 20 flags; also `request` and `i`). The default is `link`. Words resolve as `add` resolves them, before the session starts: with no clear match, nothing starts. `--object` cannot go with `--continue`.
 
@@ -286,7 +289,11 @@ flint orbh objects registry [status|bind|unbind] [--json]         # The registry
 - **The flags of a tool** come from its input schema: the field name in kebab case (`expectHash` is `--expect-hash`). A string takes `--<name> <text>`, or `--<name>-file <path>` for a long text. A number or an integer is parsed and checked. A boolean is `--<name>` or `--no-<name>`. An enum takes one of its values. An array takes the flag one time for each item. An object (and each other schema) takes a JSON value. A bound field has no flag: the object gives its value. A required field that is missing refuses before the call. A field whose flag is a fixed flag of the verb (`--session`, `--json`, `--input`, `--input-file`, `--path`, `--orb-root`, `--at`, `--create-store`, `--help`) is set only through `--input`.
 - **The output of `use`** is `ok: <message>` and the result as JSON (cut at 12000 characters), or `error <code>: <message>`. Orbh records each use of a tool that changes data: `list --used` and the Page show it.
 - **Holds.** A hold is a lease of 600 s by default (60 to 3600 with `--lease`). While the session lives, the orchestrator renews each hold that the session took before half of its lease. It returns each hold when the session closes or finishes. A lease with no renewal ends, and the source records the end (NUU Operations writes `task.hold.expire`). A person in the web app can still change a held object (the owner override): read the object again before you continue.
-- **Notices.** The orchestrator reads each subscribed item again (about each 60 s, with a longer wait after an error), and sends one message from `orbh:objects` for each change. An item with a push is read at once when it changes (in about one second), and then only by a safety read each 10 minutes: an object of NUU Operations, and an artifact of NUU Artifacts in a session of the person who published it. The message: `object <id> changed: <address> (version <version>). Read it again: flint orbh objects show <id>`. The message wakes an awaiting session. `watch` does the same check in the foreground: use it to test, not in place of the orchestrator.
+- **Notices.** The orchestrator reads each subscribed item again (about each 60 s, with a longer wait after an error), and sends one message from `orbh:objects` for each change. An item with a push is read at once when it changes (in about one second), and then only by a safety read each 10 minutes: an object of NUU Operations, and an artifact of NUU Artifacts in a session of the person who published it. The message wakes an awaiting session. Only the objects step of the orchestrator sends notices; `watch --once` runs one manual pass to test it. The three notice texts:
+  - A change: `object <id> changed: <address> (version <version>). Read it again: flint orbh objects show <id>`.
+  - A removal: `object <id> removed: <address>. The source answered not-found.`
+  - A mention of the session in the thread of a topic of NUU Operations: `You are mentioned <n> time(s) in the thread of <title>. Read it: flint orbh objects use <id> read_thread`. Read the thread with the tool `read_thread`, and answer in the thread with the tool `post_in_thread`. When the source has more mentions, Orbh reads the next page at once and sends one more notice.
+- **The attachment in NUU Operations.** An agent session works at an object of NUU Operations (a task, a section, a deliverable, a project, a topic, or a workflow run) when it keeps the object as an item: `flint orbh objects add <address> --subscribe`. Each `add` of such an object records the attachment, also with no `--subscribe`; `--subscribe` adds the notices. Orbh records the attachment in Operations by itself: in the same store write it writes an attach intent and calls the Ops tool `session_attach` with the session as the actor; `flint orbh objects remove` calls `session_detach`. Do not attach a session by hand (`ops task attach … session` refuses it). When the call fails, the verb does not fail: it prints one line on stderr, and Orbh tries again (at most each hour). After 24 hours the Page shows a warning ([[dev-knw-foh-page]] § The OBJECTS Block). An add by the NUU client for a person (`--added-by nuu:network`) calls nothing, because Operations recorded the attachment of the person already. In Operations the attachment is a row of the table `attachments` with its host, and a detach keeps the row as history. A session is private by default: only its person sees it. It is shared with an org when its computer has a `full` share with that org, or when a run holder shares it. A person can also show the session to the readers of the host (a read grant), and show its chat to them. These views are read-only: a reader cannot send chat, run a command, or open a stream. On NUU Network these are the functions `grants:*` and the read `live:sharedSessions`.
 
 | Exit | Code | Meaning |
 |---|---|---|
@@ -324,36 +331,19 @@ flint orbh objects app stop [--dir <path>]   # Stop the backend and the web app 
 
 ### NUU Artifacts (`flint orbh artifacts`)
 
-A **NUU Artifact** is one HTML page that the app NUU Artifacts keeps for an org (or the personal workspace of a person), with its versions (fleet storage-1112). It is an object of the Objects Protocol. It is not a Mesh artifact: `flint orbh artifact <id> "<path>"` (no `s`) and the key `artifacts` record Mesh files. The steps of a publish are in the skill [[dev-sk-foh-publish_artifact]].
+A **NUU Artifact** is one HTML page (or a folder with an HTML page and its files) that the app NUU Artifacts keeps for an org or for the personal workspace of a person, with its versions. It is an object of the Objects Protocol. It is not a Mesh artifact: `flint orbh artifact <id> "<path>"` (no `s`) and the key `artifacts` record Mesh files.
 
 | Name | Form |
 |---|---|
 | Address | `@v1/<org>/artifact/<id>#artifacts`; one version: `@v1/<org>/artifact/<id>@<n>#artifacts` |
 | URI | `nuu://artifacts/artifact/<id>` |
-| Web | `https://artifacts.nuucognition.com/<org>/<id>` (`?v=<n>`: one version); dev `http://localhost:3066` |
-| Id | 32 characters `[a-z0-9]` |
-| `<org>` | The slug of the org; for the personal workspace, the owner text of the person |
+| Web | `https://artifacts.nuucognition.com/<org>/<id>` (`?v=<n>`: one version) |
 
 ```bash
-flint orbh artifacts publish <file.html> [--title <text>] [--description <text>] [--org <slug> | --personal] [--update <id|address|uri>] [--respond me|org|off] [--tools <app>.<tool>[,…]|off] [--no-add] [--json]
-flint orbh artifacts list [--org <slug> | --personal] [--mine] [--query <text>] [--limit <n>] [--json]
-flint orbh artifacts get <id|address|uri> [--source] [--out <file>] [--version <n>] [--json]
-flint orbh artifacts open <id|address|uri> [--version <n>] [--print]
-flint orbh artifacts versions <id|address|uri> [--json]
-flint orbh artifacts responses <id|address|uri> [--limit <n>] [--before <ms>] [--json]
-flint orbh artifacts delete <id|address|uri> [--yes] [--json]
+flint orbh artifacts publish <file.html|folder> [--title <text>] [--update <id|address|uri>] [--respond me|org|off]   # prints Address: and URL:, and adds the object to the session
 ```
 
-- **`publish`** sends one HTML file (1 to 10 000 000 bytes, `text/html; charset=utf-8`) and makes a new NUU Artifact, or a new version with `--update`. The workspace is `--org`, else `--personal`, else the org of the Flint above the working folder (`flint.json#org.slug`), else the personal workspace. The title is `--title`, else the text of `<title>` of the file, else the file name. It prints `Published <title> (v<n>)` (or `Updated <title> (v<n>)` for a new version), `Address: <address>`, and `URL: <url>`. With `ORBH_SESSION_ID` set and no `--no-add`, it adds the NUU Artifact to the session as an object (the logic of `flint orbh objects add`) and prints `Object: added to session <id>`, or `Object: session <id> holds it already (<item>)`. `--json` prints only `{ artifact, version, created, added }`: `added` is `{ sessionId, itemId, already }`, or `null` when no add ran or the add failed. A failed add is a warning on stderr (`Warning: the object was not added to session <id>: <reason>`), not a failure of the publish.
-- **The bridge (`--respond`, `--tools`, `responses`).** The page of a NUU Artifact has no sign-in. With `--respond`, the page can ask the viewer page to send a response of the viewer: `me` (only the owner of the artifact), `org` (each member of the org of the artifact; not in the personal workspace), or `off`. The viewer page shows a confirm with the real data, and the server writes the person of the sign-in. An update with no `--respond` keeps the setting. A publish of an artifact that takes responses adds the object with a subscribe (a link that the session holds already gets the subscribe): a response sends a message of `orbh:objects`, which wakes an awaiting session (about 3 seconds after the response for the person who published the artifact, through the push of the artifact; at most one minute for a session of another person). It prints `Responses: <who>`, `Subscribed: a response sends a message to the session.` (or `Not subscribed: …` with the `objects add --subscribe` command), and `Read the responses: flint orbh artifacts responses '<address>'`. In `--json`, `added` has `subscribed`. **`responses`** prints the responses, newest first: one line with the time, the person (the name and the actor id of the sign-in), and the version of the page, then the data as indented JSON. The owner of the artifact (and an org owner or admin) reads each response; another member reads only the own ones. `--json` gives `{ id, address, title, access, total, items: [{ id, version, by, name?, data, createdAt, mine }], complete, next? }`: `data` is a JSON text, and `complete: false` means that older responses follow (`--before <next>`). `--tools` names the tools of NUU apps that the page can ask its viewer to run (each call needs a confirm of the viewer; only a tool that changes data); it works only when the deployment of NUU Artifacts has the tools of the bridge on, else the publish answers `not-configured`. The steps and the page code are in [[dev-sk-foh-publish_artifact]] § A Page That Sends a Response.
-- **Access.** In the personal workspace, only the person. In an org, each member reads and publishes a new NUU Artifact. The owner (the person who published it first) and each org `owner` or `admin` publish a new version, rename, and delete. A person who is not a member gets `not-found`.
-- **`list`** gives the newest first (`--limit` default 50, max 200). With no `--org` and no `--personal`, it gives each workspace that the person can read.
-- **`get`** prints the facts. `--source` prints the HTML to stdout. `--out <file>` writes the HTML to a file. **`open`** opens the web URL; `--print` only prints it. **`versions`** prints one row for each version, newest first: `v<n>`, the size, the date, the creator, and `current` for the current version. The text has no SHA-256: `--json` gives `{ id, address, current, versions: [{ n, size, sha256, createdAt, createdBy, actor? }] }`.
-- **`delete`** is a soft delete: the files go 30 days later. In a terminal it asks for a confirmation. With no terminal, `--yes` is required.
-- **Sign-in** is the token of `nuu login`, as for `flint orbh objects` (`$NUU_HOME/auth.json`, or `auth.local.json` with `NUU_OBJECTS_MODE=dev`). The site is the registry entry of the app `artifacts`; the env `NUU_CONNECT_ARTIFACTS_URL` wins.
-- **The object surface.** `flint orbh objects get <address>` gives the card (the title, `v<n> · <org>`, the address, the URL) and the HTML source of the current version (cut at 40 000 characters). The tools: `read_source` (`version`, `offset`, `limit`), `publish_version` (`html`, `title`, `description`; owner; at most 2 000 000 characters), `rename_artifact` (`title`, `description`; owner), and `publish_artifact` (`title`, `html`, `org`, `description`; a new NUU Artifact). Run one with `flint orbh objects use <address> <tool> …`. A NUU Artifact has no holds.
-- **The page runs in a sandbox.** The viewer shows the page in a frame with `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads"` and no same origin. A page cannot read the cookies of `nuucognition.com`. Give one self-contained file: a relative link to another file does not work.
-- **Errors** (`error <code>: <message>`): `unauthenticated` (run `nuu login`), `bad-request`, `not-found`, `forbidden` (not the owner), `too-large`, `hash-mismatch` and `upload-missing` (publish again one time), `limit`, `not-configured` (the app has no storage for this mode), and `internal`. Exit codes: 0 ok; 1 a refusal of the server or a failed request; 2 a wrong command line.
+The Artifacts shard (`artf`) is the reference: the other verbs (`list`, `get`, `open`, `versions`, `responses`, `shares`, `share`, `unshare`, `delete`), the access and the shares, the responses of a viewer, the page state, and the errors. Load it with `flint shard start artf` before other work on a NUU Artifact. The steps of a publish from an Orbh session are in the skill [[dev-sk-foh-publish_artifact]].
 
 ### Orb Ensure (`flint orbh ensure`)
 
@@ -510,6 +500,19 @@ The old account path remains as a hidden compatibility alias. Thus, an existing 
 
 `auth list` shows only the current account name and a short account ID. `auth remove` removes all name aliases. It also keeps an ID tombstone for a clear session error.
 
+### Token Usage: `flint orbh usage`
+
+`auth usage` gives the quota windows of an account (5-hour, weekly). `flint orbh usage` gives the tokens and the estimated cost. Use `auth usage` before a fan-out, and `usage` for a cost report.
+
+```bash
+flint orbh usage [daily|weekly|monthly|session] [--since <date>] [--until <date>] [--timezone <iana>] [--agent <list>|all] [--account <name>] [--by-agent] [--breakdown] [--json]
+flint orbh usage [<id>] [--tree]        # the ledger of one session; --tree adds each descendant. Bare usage in an Orbh session reads this session
+flint orbh usage --fleet <handle>       # the sum of the members of a declared fleet
+flint orbh usage i                      # the interactive dashboard (a TUI): periods, sessions, runtimes, accounts, and models
+```
+
+The reports read the native transcripts of the account homes (Codex, Claude, agy, OpenCode). Bare `usage` outside an Orbh session is the daily report.
+
 ### `auth deactivate` — hide an account, keep its home
 
 Use `auth deactivate` when the subscription of an account lapses for a period. Do not use `auth remove` for this: `remove` deletes the home. `deactivate` writes `deactivatedAt` on the record of the account in `registry.json`. The registry stays at version 1. The home folder, its credentials, and its conversations stay.
@@ -657,7 +660,7 @@ flint orbh party close <handle> [--reason "<why>"] [--force] [--json]
 
 ## Placement, Hand, and Wisp Verbs
 
-The live CLI gets these verbs only after a deploy of the placement build. Run `flint orbh <verb> --help` first. Do not run `wisp leave` on a real store before each process runs the new build. The doctrine is in [[dev-knw-foh-placement]].
+The doctrine is in [[dev-knw-foh-placement]].
 
 ```bash
 # Place verbs: the actor is the session of ORBH_SESSION_ID, else a person
@@ -717,7 +720,7 @@ flint orbh archive restore <id>                             # Move one archived 
 
 `page status` prints how a Page reaches the session, and it consumes no event. Its `MODE` line is `managed` (the manager submits Pages through the harness connection), `held` (a compaction hold suspends delivery), or `unmanaged` (events wait for the next Page read or turn boundary). It also shows the hold, the link, the last event, and a pending Page. `--json` gives the mode as `deliveryMode`; an unmanaged live session has the reason `no-harness-connection`, `agentNotification` is `structured-transport` or `none`, and the JSON has no field `lease`.
 
-`flint orbh page arm` is removed (NUU Orbh Task 777). It refuses with the code `page-arm-removed`, writes nothing, exits non-zero, and names the next command `flint orbh page`. A live session gets its Pages through managed delivery, and an unmanaged session reads `flint orbh page` at each seam. Between turns, the machine orchestrator sweep wakes an awaiting session. Full model in [[dev-knw-foh-page]].
+`flint orbh page arm` is removed (NUU Orbh Task 777). It refuses with the code `page-arm-removed`, writes nothing, exits non-zero, and names the next command `flint orbh page`. A live session gets its Pages through managed delivery, and an unmanaged session reads `flint orbh page` at each seam. Between turns, the machine orchestrator wakes an awaiting session. Full model in [[dev-knw-foh-page]].
 
 `list` and `active` **open a cockpit in a TTY** (`flint orbh v [--view live|live2|all|parked|usage|wisps|steps]` opens it directly, and `flint orbh --orb-root <store> v --view live2` opens it on another store; the tab Live V2 is the second tab, with an order that the person sets and the relation actions: [[dev-knw-foh-placement]] § The Tab Live V2 of the Cockpit); `--print` is the static table and `--json` the machine-readable form — and `--json` is *the default when invoked from inside an Orbh session*, so a script that expects a table must pass `--print`. `list` renders dispatch trees by default (`--subagents` flattens them) and gives awaiting sessions their own section with duration and last-woken provenance. A session that is still `awaiting` past `ORBH_AWAITING_DORMANCY_DAYS` (default 7) shows `⚠ awaiting Nd with no activity — consider retiring`; a station-bound session is exempt, and a session that left `awaiting` shows no hint.
 
@@ -726,7 +729,8 @@ flint orbh archive restore <id>                             # Move one archived 
 - `--path <dir>` overrides Flint discovery. `--orb-root <dir>` scopes a command to an explicit Orb store (overriding `ORBH_ORB_ROOT_DIR` and cwd), and `--create-store` permits an explicitly scoped store that does not exist yet to be created. Both are available on essentially every verb and are the mechanism for cross-Flint work.
 - `flint orbh scope [--expect <dir>] [--json]` is the read-only pre-flight probe: it prints which store the next command will resolve to and why, creates nothing, and with `--expect` exits non-zero on a mismatch — so a brief can require it before any mutating verb.
 - `flint orbh context [id] [--json]` prints token context-window occupancy directly (the Page `CONTEXT` number) without rendering the Page; see [[dev-knw-foh-compaction]]. `flint orbh peek <id> [--json]` is cheap projection-only status for another session; see [[dev-knw-foh-coordination]].
-- Verify/repair commands and current caveats live in [[dev-knw-foh-internals]].
+- Verify/repair commands, the `store` verbs, and current caveats live in [[dev-knw-foh-internals]].
+- **Operator read verbs.** Normal agent work does not need these: `flint orbh primitives` (the closed catalog of the Orbh primitives), `flint orbh control receipt|receipts` (the receipts of F5 control requests; an unknown opId is `unknown`: do not send it again), `flint orbh attention` (the read cursors of each consumer), `flint orbh stream` (durable stream ownership and recovery), and `flint orbh store` ([[dev-knw-foh-internals]] § Store Verbs).
 - Bare `launch` creates a peer; `request` creates a collected subagent. Do not interchange them. `spawn session --child` is a dispatch, as `request` is, and `spawn session --independent` is a peer, as bare `launch` is.
 - Durable machinery beyond the session — stations, cron, workers, procedures, workflow chaining, `update`/`approval`/`improve` — is in [[dev-knw-foh-machinery]].
 - Declared fleets — the verbs above, the doctrine, the `orbh-fleet` Mesh field, and the commit trailers — are in [[dev-knw-foh-fleets]].

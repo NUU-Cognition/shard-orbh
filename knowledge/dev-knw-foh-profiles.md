@@ -13,6 +13,8 @@ orbh-sessions:
   - "[[7105ef37-eaed-41b3-9485-2d04ebef1905]]"
 orb:
   - "@v1/nuucognition/session/9dec72c8-9976-4f52-a467-adc0f1647f4d#flint/nuu-orbh"
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
+orbh-fleet: shard-update-1209
 ---
 
 # Knowledge: Orbh Profiles
@@ -95,7 +97,7 @@ The machine config (schema `orbh-machine-config/1`) is the read model of the pro
 
 As observed on 2026-09-16, regenerated from live `flint orbh profiles` after `flint orbh profiles update` reported the shared layer already up to date. The Opus 5.5 row was added on 2026-09-27. The Haiku 5.5, Sonnet 5.5, GPT-6.1 Sol, and Grok 4.7 rows were added on 2026-10-08 from the shared `default.json`. On 2026-11-10, the Fable 5.2, GPT-6.1 Terra, and GPT-6 Luna rows were added, and the Opus 4.8, Opus 5, Sonnet 5, Fable 5, and GPT-5.6 rows were removed. On 2026-11-21 (NUU Orbh Task 775), the `agy` runtime and the GPT-6.2 Astra and Sol rows were added to the shared layer (commit `f0afddc` of `NUU-Cognition/orbh-profiles`); the same day the operator kept only the Gemini 4 Neon rows of `agy` (commit `9ce4922`). The code pattern is `<model-family><effort>`: `f52` = Fable 5.2, `f51` = Fable 5.1, `o55` = Opus 5.5, `s55` = Sonnet 5.5, `h55` = Haiku 5.5, `a62` = GPT-6.2 Astra, `a6` = GPT-6 Astra, `s62` = GPT-6.2 Sol, `s61` = GPT-6.1 Sol, `t61` = GPT-6.1 Terra, `l6` = GPT-6 Luna, `g47`/`g46`/`g45` = Grok 4.7/4.6/4.5. The `agy` codes are in § `agy`. Effort suffixes are `l` (low), `m` (medium), `h` (high), `xh` (xhigh), `mx` (max), `u` (ultra — Terra only), `uc` (ultracode — Claude Code multi-agent mode at xhigh).
 
-Runtime availability on this machine (`flint orbh runtimes`, 2026-11-21): `agy`, `claude`, `codex`, `cursor`, `grok`, `hermes`, `kimi`, `muse`, `opencode`, and `thin` are installed. `droid` is a registered name but is **not installed**. `cursor`, `droid`, `hermes`, `kimi`, and `muse` have **no profiles** in the shared layer — do not target them with a profile.
+Runtime availability on this machine (`flint orbh runtimes`, 2026-12-09): `agy`, `claude`, `codex`, `cursor`, `grok`, `hermes`, `kimi`, `muse`, `opencode`, and `thin` are installed. These are the 10 runtimes of the launch registry. `cursor`, `hermes`, `kimi`, and `muse` have **no profiles** in the shared layer — do not target them with a profile.
 
 ### `claude`
 
@@ -150,7 +152,7 @@ The earlier `opencode/solxh`, `opencode/solh`, `opencode/k3`, and `opencode/dsfm
 
 ### `agy`
 
-The Antigravity CLI (`agy` 1.5.13). Each profile passes `--model <id>` with an exact id of `agy models`; most ids end with a reasoning level. The list on 2026-11-21 had 23 ids; by the choice of the operator, the shared layer has profiles only for Gemini 4 Neon. Another id of `agy models` runs with a bare `agy` target and `--model <id>`, or with a profile in `profiles.json`. A profile with a model id that has no level and an `effort` passes `--effort` too (`model: "gemini-3.8-flash"` with `effort: "low"` runs `gemini-3.8-flash-low`); agy refuses a model id with a level and a different `--effort`, so Orbh then sends no `--effort` and prints a warning.
+The Antigravity CLI (`agy` 1.5.25 on 2026-12-09). Each profile passes `--model <id>` with an exact id of `agy models`; most ids end with a reasoning level. The list on 2026-11-21 had 23 ids; by the choice of the operator, the shared layer has profiles only for Gemini 4 Neon. Another id of `agy models` runs with a bare `agy` target and `--model <id>`, or with a profile in `profiles.json`. A profile with a model id that has no level and an `effort` passes `--effort` too (`model: "gemini-3.8-flash"` with `effort: "low"` runs `gemini-3.8-flash-low`); agy refuses a model id with a level and a different `--effort`, so Orbh then sends no `--effort` and prints a warning.
 
 | Code | Model | Effort | Notes |
 |------|-------|--------|-------|
@@ -160,7 +162,7 @@ An agy session reports its context occupancy (the Page `CONTEXT` line) from the 
 
 ### Runtimes without profiles
 
-`kimi` (Kimi Code CLI), `droid`, `cursor` (Cursor Agent CLI, command `cursor-agent`), `hermes`, and `muse` (command `muse`) are registered runtime names — they appear in every target list — but the shared layer defines no profiles for them, except `muse/default` and `muse/small-default`. `flint orbh runtimes` shows each of them installed on this machine except `droid`. A bare `cursor` target launches with no profile args. Their former profile codes (`kimi/k3`, `kimi/k3mx`, …) no longer resolve.
+`kimi` (Kimi Code CLI), `cursor` (Cursor Agent CLI, command `cursor-agent`), `hermes`, and `muse` (command `muse`) are registered runtime names — they appear in every target list — but the shared layer defines no profiles for them, except `muse/default` and `muse/small-default`. `flint orbh runtimes` shows each of them installed on this machine. The Droid runtime is removed: `droid` is not a runtime name. A bare `cursor` target launches with no profile args. Their former profile codes (`kimi/k3`, `kimi/k3mx`, …) no longer resolve.
 
 ## Choosing a Profile
 

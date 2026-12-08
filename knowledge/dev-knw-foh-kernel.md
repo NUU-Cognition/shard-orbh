@@ -5,10 +5,12 @@ orb:
   - "@v1/nuucognition/session/50a65c2c-ef66-4d5e-aad0-44012566be61#flint/nuu-orbh"
   - "@v1/nuucognition/session/5dfde5a5-221a-4e1b-bddc-dad3cb23b976#flint/nuu-orbh"
   - "@v1/nuucognition/session/df8d8b0a-eb2e-4c12-9aa9-e13bafc193c1#flint/nuu-orbh"
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
 orbh-fleet:
   - orbh-kernel-763
   - kernel-plan-1130
   - kernel-impl-1208
+  - shard-update-1209
 ---
 
 # Knowledge: The Orbh Kernel
@@ -149,7 +151,7 @@ Each verb acts on `ORBH_SESSION_ID`, or on `--session <id>`, and has `--json` (o
 | `interrupt [cell]` | Stops a cell (see What `interrupt` Can Stop). With no cell: the one cell that runs. `--all`: all cells that run. |
 | `status` | The `KERNEL` line and the details: the state, the functions, the names, the running and unreported cells, the lost names, the snapshot, and the processes. It gives the true count of running cells (`Cells: 250 (the last is c-250) · 250 running`), and a line `… (250 cells run; the list shows 100)` when the list is cut: the status keeps at most 100 running cells in its list. |
 | `snapshot` | Saves a snapshot now. Prints the saved and the skipped names. |
-| `restart` | First, it interrupts each running cell (their ends are reported as usual). Then a new kernel with an empty namespace and the start helpers, and the snapshot is removed: `[kernel restarted · python 3.13.5 · empty namespace]`. `--keep`: save the names, start a new kernel, and restore them (`[kernel restarted · python 3.13.14 · restored 42 names · lost: h, m]`). `--last` (a restart from the snapshot on disk) is refused by this build: `✘ The restart from the snapshot on disk (restart --last) is not available in this build. Nothing changed: no request went to the kernel, and the snapshot file stays.`, with `Next: flint orbh kernel status` and exit 1. |
+| `restart` | First, it interrupts each running cell (their ends are reported as usual). Then a new kernel with an empty namespace and the start helpers, and the snapshot is removed: `[kernel restarted · python 3.13.5 · empty namespace]`. `--keep`: save the names, start a new kernel, and restore them (`[kernel restarted · python 3.13.14 · restored 42 names · lost: h, m]`). `--last` (a restart from the snapshot on disk) is refused by this build: `✘ The restart from the snapshot on disk (restart --last) is not available in this build. Nothing changed: no request went to the kernel, and the snapshot file stays.`, with `Next: flint orbh kernel status` and exit 1. Do not use `--last`: use `--keep`. |
 | `stop` | Saves a snapshot and stops the kernel: `Stopped the kernel. Saved 3 names (12.0 KB).` `--discard`: no snapshot, and the snapshot is removed. A failed snapshot: see Names and Snapshots. |
 
 - `result`, `cells`, `names`, `source`, and `status` work with no running kernel: they read the files. A verb that needs a running kernel and finds none says so with exit 0: `The kernel of this session is not running (sleeping since 14:02).`

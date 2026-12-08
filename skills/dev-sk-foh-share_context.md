@@ -2,7 +2,10 @@
 description: "Share context with a session that exists: send one seed (HANDOFF_ARTIFACT_V1, purpose seed) from a source to a target, with no move of obligations; check the seed, the message, and the records"
 orb:
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
-orbh-fleet: placement-1123
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
+orbh-fleet:
+  - placement-1123
+  - shard-update-1209
 ---
 
 > [!important] THIS FILE IS AN INSTRUCTION. WHEN REFERENCED IT IS MEANT TO BE TAKEN AS AN ACTION.
@@ -12,8 +15,6 @@ Run `flint shard start orbh` if you haven't already.
 # Skill: Share Context
 
 Send one seed of the context of a source to a session that exists. The seed is the seed of a birth, for a target that is not new. No obligation moves: the source and the target continue. Use it when a session that runs must know what a different session knows. To start a new session from context, use [[dev-sk-foh-birth_session]]. To move work, use [[dev-sk-foh-give_session]].
-
-The live CLI has this verb only after a deploy of the placement build. Run `flint orbh share --help` first.
 
 # Input
 

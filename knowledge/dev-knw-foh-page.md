@@ -24,6 +24,7 @@ orb:
   - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
   - "@v1/nuucognition/session/5dfde5a5-221a-4e1b-bddc-dad3cb23b976#flint/nuu-orbh"
   - "@v1/nuucognition/session/df8d8b0a-eb2e-4c12-9aa9-e13bafc193c1#flint/nuu-orbh"
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
 orbh-fleet:
   - kinship-1020
   - objects-finder-1105
@@ -31,6 +32,7 @@ orbh-fleet:
   - placement-1123
   - kernel-plan-1130
   - kernel-impl-1208
+  - shard-update-1209
 ---
 
 # Knowledge: The Page, Page Delivery, Jobs & Procedures
@@ -72,9 +74,9 @@ There is no standing waiter process, and there is no shell pager. Delivery has e
 
 The manager never sends a Page while delivery is held (from `compact start` to `compact finish`). An Orbh compaction thus gets no Page from the manager: the relaunched context reads the Page itself. A harness that writes no compaction record (for example Grok, Kimi, or Cursor) gets no Page after its compaction. When no Page comes, run `flint orbh page` yourself.
 
-**`MODE unmanaged` — nothing pushes a Page to you.** The session has no live harness connection: its runtime has none (Grok, Kimi, Cursor, Droid, and the interactive sessions of Hermes and Muse), `ORBH_EVENT_DELIVERY=off` is set, or the connection failed. Events are not held by any process; they accumulate as durable spool state and surface at your next Page read or at your turn boundary. No event is lost: the delivery cursor lives in `core:waiter-state` and only advances when a Page is actually rendered. Read `flint orbh page` at each seam of a long turn. The 80% context advisory also comes at that Page read. An idle interactive session with no connection sees nothing until a person types in it, because the orchestrator wakes no interactive session.
+**`MODE unmanaged` — nothing pushes a Page to you.** The session has no live harness connection: its runtime has none (Grok, Kimi, Cursor, and the interactive sessions of Hermes and Muse), `ORBH_EVENT_DELIVERY=off` is set, or the connection failed. Events are not held by any process; they accumulate as durable spool state and surface at your next Page read or at your turn boundary. No event is lost: the delivery cursor lives in `core:waiter-state` and only advances when a Page is actually rendered. Read `flint orbh page` at each seam of a long turn. The 80% context advisory also comes at that Page read. An idle interactive session with no connection sees nothing until a person types in it, because the orchestrator wakes no interactive session.
 
-**Between turns and while awaiting — the machine orchestrator.** Once your turn ends and the session is `awaiting`, the machine-wide Orbh orchestrator sweep owns delivery. Its business sweeps run about every 15 s (the 1 s loop underneath is only supervision heartbeat), it waits ~6 s for a wake fact to settle, then coalesces everything pending into one digest and resumes you with it as a new turn's prompt. Overdue scheduled wakes get a second retry net every 15 s. Awaiting is therefore the only headless self-pacing primitive: `return --await` and let the sweep wake you.
+**Between turns and while awaiting — the machine orchestrator.** Once your turn ends and the session is `awaiting`, the machine-wide Orbh orchestrator owns delivery. It has no fixed cycle: a change to your spool, your children, or your rooms starts the wake evaluation of your session, and a due `--wake-at` is a deadline of the orchestrator. A message, a barrier, and the other facts get a settle grace of about 6 s; a due scheduled wake gets no grace. The orchestrator then coalesces everything pending into one digest and resumes you with it as a new turn's prompt. Awaiting is therefore the only headless self-pacing primitive: `return --await` and let the sweep wake you.
 
 ### Waiting Inside a Turn
 
@@ -189,7 +191,7 @@ A plain dispatch child has no `KIN` line: the `DISPATCHES` block of its parent a
 
 ## The PLACE Line and the MANAGED Block
 
-The core function `core/place` comes after `core/kin` and before `core/party` (task jn73xd87). The live CLI shows these lines only after a deploy of the placement build. It shows where the session stands now, the sessions that it manages, and its placement notices. The rules of placement are in [[dev-knw-foh-placement]].
+The core function `core/place` comes after `core/kin` and before `core/party` (task jn73xd87). It shows where the session stands now, the sessions that it manages, and its placement notices. The rules of placement are in [[dev-knw-foh-placement]].
 
 ```
 PLACE  sub of e8b27c78 (Peer P) · since 02:42 · via adopt
@@ -339,7 +341,15 @@ Tools that changed data in this run (1):
 - **The part of the uses:** one line for each use of a tool that changed data since the start of the current run (the newest 10): the time, the tool, `ok` or `error <code>`, the address, and the item id. `flint orbh objects list --used` prints the newest 50.
 - **The limits.** The section has the lowest priority of the Page, and it is at most 24 KiB. When a changed block does not fit, the item shows one line: `- <id> changed: <address> (version …). Read it: flint orbh objects show <id> --full`. When even the lines do not fit, the section is one line: `OBJECTS (<n>): not shown, the Page is full. …`, and the part of the holds is `Holds (<n>): not shown, the Page is full. Read each one: flint orbh objects hold <object>`.
 - **No TASK line.** The task pin and its `TASK` line are removed (NUU Flint Task 1323). An Ops task of the work is an item of this block.
-- **Notices between turns.** A change of a subscribed item comes as an `INBOX` message from `orbh:objects`, and it wakes an awaiting session ([[dev-knw-foh-cli]] § Objects).
+- **The warning of a late attachment.** When an item is an object of NUU Operations, Orbh records the attachment of the session in Operations by itself ([[dev-knw-foh-cli]] § Objects). When Operations has not recorded an attach or a detach for more than 24 hours, the section shows this warning, with one line for each late change (at most 3):
+
+  ```text
+  Warning: NUU Operations has not recorded one attachment change of this session for more than 24 hours. Orbh tries again (at most each hour).
+  - attach <title or address> since <time>, last code <code>
+  ```
+
+  Do not attach the session by hand. Orbh tries again. When the warning stays, tell the operator, and give the last code.
+- **Notices between turns.** A change of a subscribed item comes as an `INBOX` message from `orbh:objects`, and it wakes an awaiting session. A mention of the session in the thread of a topic of NUU Operations comes as `You are mentioned <n> time(s) in the thread of <title>. Read it: flint orbh objects use <id> read_thread`. The three notice texts are in [[dev-knw-foh-cli]] § Objects.
 - **The overlay.** The Orbh menu (`Ctrl-]`) shows the section `Objects` above the pins: one row for each item, with its source, its mode, its state, and the hold (for example `you hold it (take)`), and the uses of tools of this run. The Markdown finder (`Ctrl-]`, then `o`) shows the group `Objects`.
 
 ### The Object Finder Panel
@@ -432,4 +442,4 @@ flint orbh session return --await --wake-at +45m "<durable state>"
 flint orbh session return --await --wake-at 2026-08-04T09:00+10:00 "<durable state>"
 ```
 
-`--wake-at` is the one primitive that lets an awaiting session experience **time** rather than only events — poll a slow external system, stage a wave, revisit a decision. It requires `--await`. Formats are an ISO 8601 **datetime** or a `+duration` (`+45m`, `+2h`, `+1h30m`, `+1d`); a bare calendar date is rejected on purpose, and the ceiling is 365 days. The resolved time lands in the interface key `core:wake-at` *before* the turn ends, so the session is never observably awaiting without its schedule. **An `--await` with no `--wake-at` retires any schedule from a prior turn**, and terminal verbs retire it too. The orchestrator's scheduled-wake sweep is the retry net: it re-checks every 15 s and concludes a timer was missed after 60 s of overdue slack.
+`--wake-at` is the one primitive that lets an awaiting session experience **time** rather than only events — poll a slow external system, stage a wave, revisit a decision. It requires `--await`. Formats are an ISO 8601 **datetime** or a `+duration` (`+45m`, `+2h`, `+1h30m`, `+1d`); a bare calendar date is rejected on purpose, and the ceiling is 365 days. The resolved time lands in the interface key `core:wake-at` *before* the turn ends, so the session is never observably awaiting without its schedule. **An `--await` with no `--wake-at` retires any schedule from a prior turn**, and terminal verbs retire it too. The resolved time is a deadline of the orchestrator: at that time it wakes the session with no settle grace. When the orchestrator was down at that time, its start pass delivers the overdue wake.

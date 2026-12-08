@@ -8,6 +8,8 @@ orbh-sessions:
 orb:
   - "@v1/nuucognition/session/9dec72c8-9976-4f52-a467-adc0f1647f4d#flint/nuu-orbh"
   - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
+orbh-fleet: shard-update-1209
 ---
 
 # Knowledge: Durable Orbh Machinery
@@ -24,7 +26,7 @@ A station is an event-sourced durable object in the flint's `.orb` store, addres
 - **duty** — the hosted workflow text every serving session is launched with as its duty prompt. Inspect it with `station show`.
 - **shape** — `--mode resident` (one long-running bound session; in-place compaction never changes the session id, so the binding survives it) or `--mode oneshot` (a fresh session per item).
 
-Delivery is **queue-first and unconditional**: the item is durably enqueued, then either the bound session is woken (station items are Page-worthy and wake an awaiting session), or the mode trigger launches one, or — if paused — it simply waits. Delivery failures cost latency, never data. The orchestrator's station-ensure sweep re-checks every 60 s under a locked claim, so a station with queued work and no live server self-heals without any daemon.
+Delivery is **queue-first and unconditional**: the item is durably enqueued, then either the bound session is woken (station items are Page-worthy and wake an awaiting session), or the mode trigger launches one, or — if paused — it simply waits. Delivery failures cost latency, never data. The orchestrator's station-ensure sweep runs at each change of the station and at the deadline of its trigger guard, under a locked claim, so a station with queued work and no live server self-heals without any daemon.
 
 Items move `enqueued → claimed → answered | failed`. A bound session carries the `station-bound` interface key, which exempts it from awaiting-dormancy warnings.
 
@@ -54,7 +56,7 @@ If you are bound to a station, queued items appear on your Page and wake you whi
 
 ## Cron — scheduled sessions
 
-Minute-resolution 5-field cron expressions, stored in the Orb store of the flint. The per-machine orchestrator sweeps schedules every **60 s** and launches a fresh headless session with the schedule's prompt on its target; **no server is required**. Records the fire before launching, so a crash is findable rather than silent.
+Minute-resolution 5-field cron expressions, stored in the Orb store of the flint. The next fire of each enabled schedule is a deadline of the per-machine orchestrator: at its due minute the orchestrator launches a fresh headless session with the schedule's prompt on its target; **no server is required**. Records the fire before launching, so a crash is findable rather than silent.
 
 ```bash
 flint orbh cron create <name> --expr "*/30 * * * *" --prompt "<complete prompt>" --target claude/o55h \

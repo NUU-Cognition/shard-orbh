@@ -2,7 +2,10 @@
 description: "Put sessions under a manager as managed sessions: they stand under the manager and owe no result; check the placement, the MANAGED block of the manager, and the notices"
 orb:
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
-orbh-fleet: placement-1123
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
+orbh-fleet:
+  - placement-1123
+  - shard-update-1209
 ---
 
 > [!important] THIS FILE IS AN INSTRUCTION. WHEN REFERENCED IT IS MEANT TO BE TAKEN AS AN ACTION.
@@ -12,8 +15,6 @@ Run `flint shard start orbh` if you haven't already.
 # Skill: Manage Session
 
 Put one or more sessions under a manager as managed sessions. A managed session stands under the manager and owes no result. Use it when a manager coordinates a session but does not collect its result, for example an interactive session, an orb agent, or a lane.
-
-The live CLI has this verb only after a deploy of the placement build. Run `flint orbh manage --help` first.
 
 # Input
 

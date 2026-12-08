@@ -3,9 +3,11 @@ description: "Consume sessions or a wisp into this session (also the accept of a
 orb:
   - "@v1/nuucognition/session/df2c23ae-f402-4485-b1a3-bf5005470d4e#flint/nuu-orbh"
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
 orbh-fleet:
   - kinship-1020
   - placement-1123
+  - shard-update-1209
 ---
 
 > [!important] THIS FILE IS AN INSTRUCTION. WHEN REFERENCED IT IS MEANT TO BE TAKEN AS AN ACTION.
@@ -16,7 +18,7 @@ Run `flint shard start orbh` if you haven't already.
 
 This session (the consumer) continues the work of N sessions in one session. Each source writes a handoff, its obligations move to the consumer, and it ends with the reason `consumed`. Use it when the sources have open work or a live state. The full mechanics are in [[dev-knw-foh-identity]] § Consume. The records are in [[dev-knw-foh-kinship]] § Consume. The moved placements and the accept of a give are in [[dev-knw-foh-placement]] § The Changes of Consume.
 
-**The accept of a give is this workflow.** The live CLI has `give` only after a deploy of the placement build: run `flint orbh give --help` first. When a source offers its work to this session (a `GIVE OFFER` message from `orbh:give`), this session accepts with a consume of that source. To decline, run `flint orbh give decline <source> "<reason>"` and do not run this workflow ([[dev-sk-foh-give_session]]).
+**The accept of a give is this workflow.** When a source offers its work to this session (a `GIVE OFFER` message from `orbh:give`), this session accepts with a consume of that source. To decline, run `flint orbh give decline <source> "<reason>"` and do not run this workflow ([[dev-sk-foh-give_session]]).
 
 > [!headless]
 > In a headless or subagent Orbh session, no person is at the terminal. Do each stage, and follow the `> [!headless]` callout in it.

@@ -2,7 +2,10 @@
 description: "Give all the work of a source session to one target: make the offer (the source gives itself and writes its handoff, or a person or a manager gives a source), and accept, decline, or cancel it; the obligations move only at the consume of the target"
 orb:
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
-orbh-fleet: placement-1123
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
+orbh-fleet:
+  - placement-1123
+  - shard-update-1209
 ---
 
 > [!important] THIS FILE IS AN INSTRUCTION. WHEN REFERENCED IT IS MEANT TO BE TAKEN AS AN ACTION.
@@ -12,8 +15,6 @@ Run `flint shard start orbh` if you haven't already.
 # Skill: Give Session
 
 Offer all the work of a source session to one target session. A give is the reverse of a consume: the source offers, and the target accepts with a consume. The obligations move only when the target consumes the source. Until then, the source owns each obligation.
-
-The live CLI has this verb only after a deploy of the placement build. Run `flint orbh give --help` first.
 
 # Input
 

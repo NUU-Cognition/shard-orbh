@@ -15,7 +15,10 @@ orb:
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
   - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
   - "@v1/nuucognition/session/df8d8b0a-eb2e-4c12-9aa9-e13bafc193c1#flint/nuu-orbh"
-orbh-fleet: placement-1123
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
+orbh-fleet:
+  - placement-1123
+  - shard-update-1209
   - kernel-impl-1208
 ---
 
@@ -98,7 +101,7 @@ Consequences:
 
 - A child can await/park, crash and be return-reprompted, or pass through intermediate runs without falsely resolving the collector.
 - The collector outcome is one of `result`, `api-error`, `failed-unreturned`, `abandoned`, `hangup`, `adopted`, `placed`, or `pending`. A command timeout stops waiting but leaves the outcome pending; `pending` and `adopted` do not discharge the durable dispatch obligation.
-- **`placed`** means that a place verb moved the child out of its `sub` placement under this collector, for example a promote. The live CLI has this outcome only after a deploy of the placement build. The child owes no result to you. `wait` prints the new placement and the next command (`flint orbh message send <id> "<text>"`), discharges the obligation, and exits 1. Do not wait for that child again: each later `wait` of the old manager ends at once with `placed`. To collect its results again, adopt it again ([[dev-knw-foh-placement]] § The Collector Outcome `placed`).
+- **`placed`** means that a place verb moved the child out of its `sub` placement under this collector, for example a promote. The child owes no result to you. `wait` prints the new placement and the next command (`flint orbh message send <id> "<text>"`), discharges the obligation, and exits 1. Do not wait for that child again: each later `wait` of the old manager ends at once with `placed`. To collect its results again, adopt it again ([[dev-knw-foh-placement]] § The Collector Outcome `placed`).
 - `result <id>` reads the latest returned turn; `--run <n>` addresses a specific 1-based run.
 - `wait` prints labeled outcomes in argument order, regardless of completion order.
 - `request -q -c` against an awaiting session starts a follow-up turn and waits for that turn's result; the dispatch itself wakes the session.
@@ -167,7 +170,8 @@ Messages are durable Page-worthy events.
 - A headless/subagent target in `awaiting` wakes on **any** message. `--wake` is unnecessary and produces an informative no-op notice.
 - Interactive parked sessions retain the legacy `--wake` behavior.
 - A working target with managed delivery gets it as a pushed Page. A working target that is unmanaged gets no push: the message stays durable and surfaces at the target's next Page read or turn boundary. An idle interactive target that is unmanaged sees nothing until a person types in it.
-- `--revive` remains the explicit resurrection flag for ended sessions.
+- `--revive` is the explicit resurrection flag for ended sessions. A headless target resumes unattended.
+- `--revive` to an interactive target that ended or awaits starts it again as a detached interactive session (`flint orbh i --continue <id> --detached --prompt-file <file>`), with the pending messages as its first prompt. No person is attached: the output names `flint orbh attach <id>`. When the start shows no new run, the messages go back to pending, and the verb exits 1. When the target still works, or its manager is live, the message stays queued for it. The orchestrator never wakes an interactive session by itself.
 - A durable orb agent is addressable by name: `flint orbh message send agent:<name> "<text>"`.
 
 Two rules for senders:
@@ -230,7 +234,7 @@ flint orbh lane focus <lane>                                       # bring the t
 - **The layers.** A lane of `lane start` is a kinship child of the orchestrator (rite spawn, relation child) with no `for` parent: it is not a dispatch, so it is not in `DISPATCHES`, and nobody collects it. All lanes of one orchestrator are members of one party (default handle `lanes-<first 8 characters of the orchestrator id>`), founded by the orchestrator session.
 - **A lane is a managed session of its orchestrator.** `lane start` and `lane add` write the placement `managed` of the orchestrator, `via lane`. `list`, `active`, and the cockpit show the lane under the orchestrator, and the Page of the orchestrator counts it in its `MANAGED` block. A lane from before this build has the derived `managed` placement (from its origin). A failed placement write keeps the lane and prints one warning.
 - **`lane add` of a subsession keeps it a subsession.** Its placement stays `sub` of its manager, and the dispatch obligation stays. The warning names `flint orbh promote <id> --managed`, then `flint orbh manage <id> --session <orchestrator>`.
-- **`--orchestrator <session>`** on `add`, `assign`, and `done` names the orchestrator. The live CLI has this option only after a deploy of the placement build. Run `flint orbh lane add --help` first. A person with no session gives it, for example from the tab Live V2 of the cockpit. A session can give only itself (else `lane-not-orchestrator`). With no option and no session, the verb refuses and names the option. With `--orchestrator`, a person can name a lane by its number.
+- **`--orchestrator <session>`** on `add`, `assign`, and `done` names the orchestrator. A person with no session gives it, for example from the tab Live V2 of the cockpit. A session can give only itself (else `lane-not-orchestrator`). With no option and no session, the verb refuses and names the option. With `--orchestrator`, a person can name a lane by its number.
 - **The state.** The interface key `lane` of each lane session holds one JSON value: the orchestrator, the party, the number, the state (`idle` or `working`), the task, the last task, and the count of tasks done. The key `lanes` of the orchestrator holds the party. Each state write is a guarded write of the whole value, so two `assign next` calls never take one lane.
 - **`assign`** sets the lane to working and sends the task as a message that starts with `LANE TASK`. `next` takes the idle lane with the lowest number. With no idle lane, it refuses (`lane-none-idle`): the orchestrator keeps the task until a `LANE DONE` message comes. A working lane refuses a second task unless `--force`.
 - **`done` closes nothing.** In a lane, the human runs `!flint orbh lane done`: the `!` runs the command in the shell of the lane, where `ORBH_SESSION_ID` is set. The lane becomes idle, keeps the task as its last task, and the orchestrator gets one message that starts with `LANE DONE`. The lane session keeps its context for the next task. A done of an idle lane sends nothing. When the orchestrator marks a lane done, the lane gets the message.

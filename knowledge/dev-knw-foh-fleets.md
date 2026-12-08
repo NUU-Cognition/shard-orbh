@@ -9,10 +9,12 @@ orb:
   - "@v1/nuucognition/session/df2c23ae-f402-4485-b1a3-bf5005470d4e#flint/nuu-orbh"
   - "@v1/nuucognition/session/a44a4188-6dff-40db-9dcd-9103c9004acc#flint/nuu-flint"
   - "@v1/nuucognition/session/df8d8b0a-eb2e-4c12-9aa9-e13bafc193c1#flint/nuu-orbh"
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
 orbh-fleet:
   - kinship-1020
   - steel-map-refresh-1104
   - kernel-impl-1208
+  - shard-update-1209
 ---
 
 # Knowledge: Declared Fleets
@@ -194,7 +196,7 @@ A wave that runs on one account stops when that account reaches its limit. Repor
 ## Fan-Out Limits and Dispatch
 
 - **The live fan-out cap is 16** (`ORBH_DISPATCH_FANOUT_CAP`). It counts every live child of the parent, also an awaiting child. The depth cap is 5 (`ORBH_DISPATCH_DEPTH_CAP`). For a larger program, use sub-leads (a two-level fan-out), or raise the cap for one dispatch: `ORBH_DISPATCH_FANOUT_CAP=32 flint orbh request ...`.
-- **Temporary rule (Report 076, defect D1).** Until Task 712 is done and its build is the live CLI, do not start many concurrent `request -q` calls from one parent. They fail on the lock `<parent>.dispatch-reservations.lock`, and a child can start while its collector exits 1 with no child id. Dispatch parallel children with `job run --agent <target> "<prompt>" --group <g>` and a barrier (`session return --await --until-group <g>`), or start one `request -q` at a time, about 15 seconds apart.
+- **A wide fan-out.** For a small fan-out, start several background `request -q` calls. For a wide fan-out, dispatch with `job run --agent <target> "<prompt>" --group <g>` and a barrier (`session return --await --until-group <g>`): the parent then releases its harness between waves.
 - When a `request -q` exits 1, read `flint orbh list` before you dispatch again. The child can exist and run. Collect it with `flint orbh wait <id>`; do not start a second copy.
 - Each headless session costs about 150 MB of memory for its host and collector. Count it in the wave size.
 
@@ -247,7 +249,7 @@ The live CLI bundle is built from the whole working tree, with the uncommitted e
 1. The builders of the deployed tasks committed, and their reviews passed.
 2. `git status` of the deployed packages shows no half-done edit of a running builder.
 3. Build the live bundle under the build lock.
-4. An orchestrator that has the build reload of Task 723 loads the new build by itself within one tick. Else run `flint orbh orchestrator restart` between ticks.
+4. The orchestrator loads the new build by itself, about 10 s after the last change of the build stamp. To force it, run `flint orbh orchestrator restart`.
 5. Check `flint orbh orchestrator status` (the build, and `stale: no`), `flint server list`, and one smoke dispatch.
 
 ## Rooms
@@ -285,7 +287,7 @@ No past fleet closed its tree on purpose; about 120 sessions were left awaiting 
 
 1. Read the `DISPATCHES` block of your Page. Collect each open dispatch with `flint orbh wait <id>`, or write in your result why you drop it.
 2. Close each awaiting child that has no more work: `flint orbh close <id>`. Close a replaced or a failed child in the same step. Do not use `discard` for a child that finished its work.
-3. Write the report or the task log into the Mesh.
+3. Write the report or the task log into the Mesh. `flint orbh usage --fleet <handle>` gives the tokens and the cost of the fleet for the report.
 4. Run `flint orbh fleet close "<outcome>" --report "<Mesh path>"`.
 5. Run `flint orbh session return --finish "<result>"`.
 

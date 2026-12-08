@@ -1,9 +1,12 @@
 ---
-description: "Use an object of the Objects Protocol from an Orbh session or a terminal: find it by words (flint orbh objects find), read it, read its tools, run a tool with the session as the actor, keep it in the session context, take or chair it, and find the context around it"
+description: "Use an object of the Objects Protocol from an Orbh session or a terminal: find it by words (flint orbh objects find), read it, read its tools, run a tool with the session as the actor, keep it in the session context (with the automatic attachment in NUU Operations), read its notices (a change, a removal, a mention in a topic thread), take or chair it, and find the context around it"
 orb:
   - "@v1/nuucognition/session/0f0e4236-6460-420e-8e4f-4ac6a560d649#flint/nuu-flint"
   - "@v1/nuucognition/session/bc46a021-0baf-485c-9f26-a6a140d805e9#flint/nuu-flint"
-orbh-fleet: objects-finder-1105
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
+orbh-fleet:
+  - objects-finder-1105
+  - shard-update-1209
 ---
 
 > [!important] THIS FILE IS AN INSTRUCTION. WHEN REFERENCED IT IS MEANT TO BE TAKEN AS AN ACTION.
@@ -112,6 +115,14 @@ Use this skill when the person or the prompt names an object (an address, a `nuu
    ```
 
    `import` is a copy, one time. `link` is the default. A link is read again when Orbh renders a Page: at the launch, at each turn that Orbh starts with a Page, at each Page of the managed delivery, and when the agent runs `flint orbh page`. A turn that a person starts in an interactive session has no Page. When a person or another session adds an object, the agent gets one message from `orbh:objects` with the command `flint orbh objects show <id> --full`. An add by the session itself sends no message. `--subscribe` also sends a message from `orbh:objects` when the object changes, and that message wakes an awaiting session. A session has at most 20 items. Words in `add` need one clear match (step 0). A dispatcher gives items to a new session with `flint orbh launch … --object <address or words>[=import|link|link+subscribe]` (also `request` and `i`): words resolve before the session starts, and a refusal starts nothing. With no session, give `--session <id>`. The Page shows each item in the `OBJECTS` block, and a changed item as its full block with `state: changed`. The orchestrator checks the subscribed items for you; `flint orbh objects watch --once` runs one check in the foreground, for a test only.
+
+   **The attachment in NUU Operations.** An agent session works at an object of NUU Operations (a task, a section, a deliverable, a project, a topic, or a workflow run) when it keeps the object as an item: `flint orbh objects add <address> --subscribe`. Each `add` of such an object records the attachment, also with no `--subscribe`. Orbh records the attachment in Operations by itself: in the same store write it writes an attach intent and calls the Ops tool `session_attach` with the session as the actor; `flint orbh objects remove` calls `session_detach`. Do not attach a session by hand (`ops task attach … session` refuses it). When the call fails, the verb does not fail: it prints one line on stderr, and Orbh tries again (at most each hour). After 24 hours the Page shows a warning: then tell the operator. In Operations the attachment is a row of the table `attachments` with its host, and a detach keeps the row as history. A session is private by default: only its person sees it. It is shared with an org when its computer has a `full` share with that org, or when a run holder shares it. A person can also show the session to the readers of the host (a read grant), and show its chat to them. These views are read-only: a reader cannot send chat, run a command, or open a stream. On NUU Network these are the functions `grants:*` and the read `live:sharedSessions`.
+
+   **The notices.** A notice is an `INBOX` message from `orbh:objects`:
+
+   - `object <id> changed: <address> (version <version>). Read it again: flint orbh objects show <id>`
+   - `object <id> removed: <address>. The source answered not-found.` Remove the item, or wait for it to come back.
+   - `You are mentioned <n> time(s) in the thread of <title>. Read it: flint orbh objects use <id> read_thread`. A person or a session wrote to you in the thread of a topic of NUU Operations. Read the thread with the tool `read_thread`, and answer in the thread with the tool `post_in_thread` (`flint orbh objects use <id> post_in_thread --help` gives its flags).
 
 5. **Hold the object when the work must not collide.** A cloud object that supports holds (a task of NUU Operations) shows its hold in its block (`hold: take by <holder> until <time>`, or `hold: none`).
 

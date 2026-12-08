@@ -8,6 +8,8 @@ orbh-sessions:
   - "[[79de8b0a-567e-459f-a720-182c53f09b46]]"
 orb:
   - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
+orbh-fleet: shard-update-1209
 ---
 
 # Knowledge: Orbh Session Internals
@@ -28,6 +30,11 @@ A session is an event-sourced Orb spool, not a standalone session JSON file:
     <spoolId>/<threadId>.json    # thread projection
     <spoolId>/scratch/           # created with the spool; compaction handoffs land here
     <spoolId>/attachments/       # created on demand
+  changes/NNNNNN.jsonl           # the change journal: one line for each write of the store; the orchestrator follows it
+  cache/index.db                 # the disposable index cache (store.index); the files stay the authority
+  control/                       # the receipts of F5 control requests (one for each opId)
+  writer-epoch.json              # the writer epoch of the store; an absent marker is epoch 1
+  archive/                       # old terminal spools that `flint orbh archive run` moved
   indexes/                       # orb-event-frontier.json, orb-spool-snapshot-locks, orbh-session-locks
   workflows/instances/           # workflow instance records; definitions/ holds static definitions
   procedures/                    # procedure step registers
@@ -36,7 +43,7 @@ A session is an event-sourced Orb spool, not a standalone session JSON file:
   tmp/                           # launcher shims and scratch
 ```
 
-Every mutation appends an event and updates the spool projection. Re-folding/rebuilding is repair, not the normal read path. Everything under `indexes/` is disposable cache and lock state.
+Every mutation appends an event and updates the spool projection. Re-folding/rebuilding is repair, not the normal read path. Everything under `indexes/` and `cache/` is disposable cache and lock state. Each write also appends a line to the change journal (`changes/`): the orchestrator acts on these lines, and its audit repairs a change that has no line.
 
 Which store a command resolves to is worth confirming before any mutating verb in unfamiliar cwd: `flint orbh scope [--expect <dir>] [--json]` prints the resolution and its reason, creates nothing, and exits non-zero on an `--expect` mismatch. `--orb-root <dir>` (plus `--create-store`) overrides it explicitly.
 
@@ -48,7 +55,7 @@ Which store a command resolves to is worth confirming before any mutating verb i
 |-------|---------|
 | `working` | A live or recoverable turn is active; un-returned exits remain here while the reaper decides. |
 | `needs-input` | A blocking `session ask` request is pending. Deferred requests are fire-and-continue and preserve lifecycle. |
-| `awaiting` | Non-terminal dormancy after await/park or `failed-unreturned`; the orchestrator sweep owns the wake. |
+| `awaiting` | Non-terminal dormancy after await/park or `failed-unreturned`; the orchestrator owns the wake. |
 | `finished` | Explicit finish return or terminal close/end. |
 | `abandoned` | Explicit abandonment such as discard/operator verdict. |
 
@@ -91,7 +98,7 @@ There is no per-session waiter process, no shell pager, and no lease.
 
 **The delivery mode** (`page status` `MODE`) is computed across these slices: `held` from the compaction hold, `managed` from a live `connection` record (current run, this machine, live manager pid, link not `error` or `closed`), else `unmanaged` (events wait for the next Page read or turn boundary). The slices are one family with two legacy names: there is no waiter process behind `core:waiter-state`, and the compaction hold under `core:page-arm/held` is not an arm. The keys keep their names because a live orchestrator on older code reads the cursor; `core:waiter-attach` was dead code and was removed in Task 682.
 
-Delivery to an awaiting session is owned by the machine orchestrator's awaiting-wake sweep, which refuses sessions that are no longer awaiting, are interactive, or are compacting. An old `lease` value in a spool does not stop a wake. See [[dev-knw-foh-orchestrator]] for the sweep inventory and cadences.
+Delivery to an awaiting session is owned by the machine orchestrator's awaiting-wake sweep, which refuses sessions that are no longer awaiting, are interactive, or are compacting. An old `lease` value in a spool does not stop a wake. See [[dev-knw-foh-orchestrator]] for the event engine and its sweeps.
 
 ## Ancestry and Safety Caps
 
@@ -138,3 +145,18 @@ flint orbh reset [same options]                  # alias of rebuild
 `reconcile` marks this machine's dead `working` sessions abandoned via the event path (`run.ended` with `endReason: lost`), skipping runs younger than the grace (default 60 s) and, with `--all`, sweeping every discovered scope rather than the current one. It is the usual provenance of `abandoned`/`error` spools you encounter that nobody deliberately discarded.
 
 `heal` repairs Data Layer conformance violations; `--include-synced` allows rewrites in synced/flint-tier spaces and `--allow-adapter-strip` deletes adapter data it cannot re-fold instead of refusing those spools. `rebuild`/`reset` reconstruct derived transcript events and require `--yes`/`--force` to mutate; Orbh control events are preserved. `rebuild-session-snapshots` re-folds the session projection from canonical control events, for one session or every spool in scope.
+
+### Store Verbs
+
+These operator verbs read or repair one store. Normal agent work does not need them.
+
+```bash
+flint orbh store journal status|check [root]       # the journal files; check: compare the files with the journal, and append a repair line for each change with no line
+flint orbh store index status|rebuild|verify       # the index cache; rebuild: build cache/index.db again from the snapshot files; verify: exit 1 when it differs from the files
+flint orbh store epoch show|raise|lower            # the writer epoch (raise refuses while a process of the store runs an older build)
+flint orbh store frontier rebuild                  # build the frontier index again from a full scan of each log
+flint orbh store transfer list|show <transferId>   # the two-phase transfer records (offer, accept, commit); writes nothing
+flint orbh orchestrator sweep [--no-audit]         # audit the journal of each scope, then ask the orchestrator for one full pass
+```
+
+`store journal trust` and `untrust` are retired: each store journal is live, and they write nothing. When a wake does not come, run `flint orbh orchestrator sweep` first. When a list or a Page shows a wrong row, run `flint orbh store index verify`, then `rebuild` when it differs.

@@ -2,7 +2,10 @@
 description: "Join a session that is in no wisp to an active wisp, and check its wisp keys, its memory folder, and its title"
 orb:
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
-orbh-fleet: placement-1123
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
+orbh-fleet:
+  - placement-1123
+  - shard-update-1209
 ---
 
 > [!important] THIS FILE IS AN INSTRUCTION. WHEN REFERENCED IT IS MEANT TO BE TAKEN AS AN ACTION.
@@ -12,8 +15,6 @@ Run `flint shard start orbh` if you haven't already.
 # Skill: Join Wisp
 
 Put a session that exists, and that is in no wisp, into an active wisp. The session then acts as the wisp: it shares the memory of the wisp and shows the wisp in its title. Use it when a session continues the purpose of a wisp. To start a new session of a wisp, use [[dev-sk-foh-embody_wisp]]. To give a session a new wisp, use [[dev-sk-foh-gain_wisp]].
-
-The live CLI has this verb only after a deploy of the placement build. Run `flint orbh wisp join --help` first.
 
 # Input
 

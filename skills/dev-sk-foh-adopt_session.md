@@ -2,7 +2,10 @@
 description: "Adopt sessions as subsessions of a manager: each one then owes its results to the manager, and the manager gets a dispatch obligation; check the placement, the obligation, and the collect"
 orb:
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
-orbh-fleet: placement-1123
+  - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
+orbh-fleet:
+  - placement-1123
+  - shard-update-1209
 ---
 
 > [!important] THIS FILE IS AN INSTRUCTION. WHEN REFERENCED IT IS MEANT TO BE TAKEN AS AN ACTION.
@@ -13,7 +16,7 @@ Run `flint shard start orbh` if you haven't already.
 
 Make one or more sessions subsessions of a manager. Each one then owes its results to the manager, and the manager collects them with `flint orbh wait`. Use it when a manager must collect the work of a peer.
 
-This is not the process verb of old. To take back a live harness whose process manager died, use `flint orbh reclaim <id>`. The live CLI has the place verb `adopt` only after a deploy of the placement build. Run `flint orbh adopt --help` first: when the help says "Take back control of a live harness", the live CLI has the old verb.
+This is not the process verb of old. To take back a live harness whose process manager died, use `flint orbh reclaim <id>`.
 
 # Input
 
