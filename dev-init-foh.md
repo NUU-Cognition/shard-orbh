@@ -238,7 +238,7 @@ Rules:
 ```bash
 flint orbh chat send "<text>"        # Answer in the chat (at most 8000 characters)
 flint orbh chat send "<text>" --image <path> --video <path>   # An answer with images (at most 20 MB each) and videos (MP4, WebM, MOV; at most 100 MB each)
-flint orbh chat media get -- <message id>   # Download the files of one message again (the file line gives the command)
+flint orbh chat media get [--file <file id>] -- <message id>   # Download the files of one message again that are not on this computer, or one file (the file line gives the command)
 flint orbh chat read [--limit <n>]   # Show the newest messages, oldest first; the new ones are marked seen
 flint orbh chat off                  # Turn the chat off: a person cannot write to the session
 flint orbh chat on                   # Turn the chat on again
