@@ -9,6 +9,7 @@
 - **NUU Artifacts: a pointer to the Artifacts shard (`artf`).** `knw-foh-cli` § NUU Artifacts keeps the address forms and the publish command. `sk-foh-publish_artifact` is short: publish a file or a folder, pin, record; `artf` has the shares, the access, the responses, and the other verbs.
 - **The deploy caveats of the placement build are removed**, with the ban on `wisp leave`: `init-foh`, `knw-foh-placement`, `knw-foh-identity`, `knw-foh-kinship`, `knw-foh-coordination`, `knw-foh-cli`, the eight place, hand, and wisp skills, and `wkfl-foh-consume_sessions`.
 - **Droid is removed** from `knw-foh-profiles` and `knw-foh-page`. `agy` is 1.5.25.
+- **Coherence before the release** (Task 574). `knw-foh-cli` § Objects and `sk-foh-use_object` say that "private" is the view of NUU Operations: on NUU Network each person with a path to the computer reads its live sessions. The description of the shard names each mode, not only headless. `MIGRATIONS.md` has the entry 0.9.3 and lists the files that 0.7.4 removed.
 - Requires a Flint CLI of 2026-12-08 or later (flint `5dadd4c2` or later).
 
 # 0.9.2

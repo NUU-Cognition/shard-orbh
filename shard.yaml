@@ -6,6 +6,6 @@ source:
 version: "0.9.3"
 name: Orbh
 shorthand: foh
-description: Headless agent identity and operating rules for orbh-launched sessions using flint orbh commands
+description: "Use when a session runs under Orbh (headless, subagent, or interactive): turns and returns, delivery, the kernel, objects and chat, kinship and placement, and the flint orbh commands"
 dependencies:
   - source: NUU-Cognition/shard-flint
