@@ -222,6 +222,13 @@ flint orbh session ask "<question>"                           # blocking; suspen
 
 `approval request` is the right default: it does not stop your turn, and the verdict comes back as a wake message. Reserve `session ask` for the case where you genuinely cannot proceed. **Subagents use none of them** — return the blocker and the precise follow-up question to your dispatcher.
 
+**No question dialog of the harness.** Do not use the question dialog of your harness: Orbh, Orbh Chat, NUU Operations, and Discord cannot see it, so the question can wait for hours. Orbh starts and resumes each Claude session with `--disallowedTools AskUserQuestion`. `ORBH_CLAUDE_ASK_TOOL=on` in the environment of a start, or in the `env` of a profile, keeps the tool for that start. An **interactive** session asks a person in this order:
+
+1. A person types in the terminal: write the question at the end of your reply, and end the turn.
+2. The prompt says "Do this task in the chat", or the person works from NUU Operations or a phone: `flint orbh chat send "<question>"`, then wait for the answer.
+3. A decision with choices that stops the work: `flint orbh approval request`.
+4. Only when you cannot continue at all: `flint orbh session ask`.
+
 ## A Person Writes to the Session
 
 A person can write to your session in two places. Both are equal:
