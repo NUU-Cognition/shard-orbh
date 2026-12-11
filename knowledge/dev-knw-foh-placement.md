@@ -1,8 +1,9 @@
 ---
-description: "Placement — where a session stands now in relation to one other session: the three levels (wisp, session, subsession), the four layers, the placement record and the derived placement, the mirror rule, who can move a session, the place verbs (promote, adopt, manage, release, move, placement) with their records and examples, the collector outcome placed, the hand verbs (share, give, and the changes of consume), wisp join and wisp leave, the rites that write a placement and the lanes, the placement notices, the views, the rites in progress, the tab Live V2 of the cockpit, and reclaim"
+description: "Placement — where a session stands now in relation to one other session: the three levels (wisp, session, subsession), the four layers, the placement record and the derived placement, the mirror rule, who can move a session, the place verbs (promote, adopt, manage, release, move, placement) with their records and examples, the collector outcome placed, the hand verbs (share, give, and the changes of consume), the removal of wisp join and wisp leave, the rites that write a placement and the lanes, the placement notices, the views, the rites in progress, the tab Live V2 of the cockpit, and reclaim"
 orb:
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
   - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
+  - "@v1/nuucognition/session/f54cbeaf-759f-457c-870b-56a50ce46df9#flint/nuu-orbh"
 orbh-fleet:
   - placement-1123
   - shard-update-1209
@@ -10,7 +11,7 @@ orbh-fleet:
 
 # Knowledge: Placement
 
-This file tells you where an Orbh session stands now, how it moves, and how a session sends context or work to a session that exists. Read it before you run `flint orbh promote`, `adopt`, `manage`, `release`, `move`, `share`, `give`, `wisp join`, or `wisp leave`.
+This file tells you where an Orbh session stands now, how it moves, and how a session sends context or work to a session that exists. Read it before you run `flint orbh promote`, `adopt`, `manage`, `release`, `move`, `share`, or `give`.
 
 The design is in NUU Orbh Notepad 111 (# 5 and # 6) and its build contract, "Placement and Handoff Contract" (P0 to P12). Task `jn73xd87` built it (fleet `placement-1123`). Where a node came from is in [[dev-knw-foh-kinship]]. What a node belongs to (its fleet and its parties) is in [[dev-knw-foh-membership]]. The wisp and the consume are in [[dev-knw-foh-identity]].
 
@@ -18,11 +19,11 @@ The design is in NUU Orbh Notepad 111 (# 5 and # 6) and its build contract, "Pla
 
 | Level | Name | What it is | Does it owe a result? |
 |---|---|---|---|
-| 1 | **wisp** | A named identity with a purpose. It runs no harness, and it holds sessions. | No |
+| 1 | **wisp** | A named identity with a purpose. It runs no harness, and it has one session for its whole life. | No |
 | 2 | **session** | A full agent with its own row. | No |
 | 3 | **subsession** | A session that a session dispatched, or that a manager adopted. | Yes: it owes each result to its manager |
 
-- **A session of a wisp** is a session with the `wispId` of the wisp. The old doctrine said "sub-session" for it. Do not use "sub-session" in new text. Use "subsession" only for level 3.
+- **The session of a wisp** is the one session with the `wispId` of the wisp (NUU Operations Task 608: a wisp has one session, and a session has one wisp). The old doctrine said "sub-session" for it. Do not use "sub-session" in new text. Use "subsession" only for level 3.
 - The code says "subagent" and `mode: subagent` for a subsession.
 - **A manager** is the session that a `sub` or a `managed` session stands under.
 - **A process manager** is the process that runs the harness of an interactive session. The code calls it "manager" too. This file says "process manager" for it.
@@ -389,36 +390,16 @@ consume · 78990192: consumed (consumed); 2 obligation(s) moved
 
 The count of moved obligations includes each managed session that moved.
 
-## Wisp Join and Wisp Leave
+## Wisp Join and Wisp Leave Are Removed
 
-```bash
-flint orbh wisp join <wisp> [--session <id>] [--json]
-flint orbh wisp leave [--session <id>] [--reason "<why>"] [--json]
-```
+NUU Operations Task 608 (flint `4537260fa`, 2026-12-11) made the wisp strict: a wisp has one session for its whole life, and a session has one wisp. These parts of the placement build are removed: the verbs `flint orbh wisp join` and `flint orbh wisp leave`, the option `spawn session --as <wisp>`, and the join of a fork to the wisp of its source.
 
-- **A session is in one wisp at a time.** The rule is not "one wisp for life".
-- **`wisp join`** puts a session that is in no wisp into an active wisp. The wisp spool gets `wisp.joined` with `via: 'join'`. The session gets `wispId`, `wispAlias`, and `wispPurpose`. Its next run gets `ORBH_WISP_MEMORY_DIR`, and its title shows the wisp.
-- **`wisp leave`** takes a session out of its wisp. The wisp spool gets `wisp.left { wispId, sessionId, at, reason?, by? }`. The entry of the session moves from `sessions` to `leftSessions` of the wisp, with `leftAt`, and stays there as history. The session loses `wispId`, `wispAlias`, and `wispPurpose`. Its next run has no `ORBH_WISP_MEMORY_DIR`, and its title shows its own topic. The session can then gain or join a wisp.
-- **The last session can leave.** The wisp stays active with no session, and `wisp show` says so. The wisp keeps its state and its memory.
-- **The refusals:** `in-a-wisp` (the session is in a different wisp; next: `flint orbh wisp leave`), `not-active` (a join of an ended or a consumed wisp), `not-in-a-wisp` (a leave of a session in no wisp), `not-found` (no such wisp), `session-not-found`, and `no-session` (no `--session` and no caller). A join of the wisp that the session is in already prints `Nothing changed` and exits 0. A leave is permitted in each state of the wisp, also ended or consumed.
-- **Example:**
-
-  ```
-  $ flint orbh wisp join charting-etched-treeline --session 9a645bed-…
-  Error: Session 9a645bed is in the wisp Aspiring Windless Seahorse (556f441d). A session is in one wisp at a time. Leave that wisp first. (in-a-wisp)
-  next: flint orbh wisp leave --session 9a645bed-…
-  $ flint orbh wisp leave --session 9a645bed-… --reason "The work moved to a different wisp"
-  wisp left: session 9a645bed · wisp Aspiring Windless Seahorse (556f441d) · reason: The work moved to a different wisp
-  wisp: active · 1 session
-  The next run of the session has no ORBH_WISP_MEMORY_DIR.
-  next: flint orbh wisp gain --session 9a645bed-…, or flint orbh wisp join <wisp> --session 9a645bed-…
-  $ flint orbh wisp join charting-etched-treeline --session 9a645bed-…
-  wisp joined: session 9a645bed · wisp Charting Etched Treeline (242f369e) · via join
-  sessions: 2
-  ```
-
-- **The wisp cache.** The cache of a wisp has `foldRevision 2`. Orbh folds the log again when a cache has no revision or a lower one, so the members are correct after a `wisp leave`.
-- The skills: [[dev-sk-foh-join_wisp]] and [[dev-sk-foh-leave_wisp]].
+- **To give a session a wisp:** `flint orbh wisp gain --purpose "<text>" [--session <id>]`. A session that has a wisp refuses with `WISP_ALREADY_GAINED`, also after that wisp ended.
+- **To start a new wisp with its one session:** `flint orbh spawn wisp <target> "<purpose>"`.
+- **To send work to the session of a different wisp:** use `share` or `give` (§ The Hand Verbs). No session changes its wisp.
+- **A fork** of the session of a wisp is a plain session, in no wisp.
+- **An old log** can have `wisp.joined` with `via: 'join'` or `via: 'fork'`, and `wisp.left`. The reader keeps one session for each wisp ([[dev-knw-foh-identity]] § Its Life). The cache of a wisp has `foldRevision 3`, and Orbh folds the log again when a cache has no revision or a lower one.
+- **The tab Live V2** has one wisp action: `Wisp: gain`.
 
 ## The Rites That Write a Placement, and the Lanes
 
@@ -429,7 +410,7 @@ flint orbh wisp leave [--session <id>] [--reason "<why>"] [--json]
 | `spawn session --sibling` | `sibling` of the caller, `via spawn` |
 | `fork`, and each fork of `fork --parallel` | `sibling` of the source, `via fork` (also a fork that the Flint server starts) |
 | `lane start`, `lane add` | `managed` by the orchestrator, `via lane` |
-| `spawn --independent`, a bare `launch`, `birth`, an embody (`spawn session --as`) | None: free |
+| `spawn --independent`, a bare `launch`, `birth`, the session of `spawn wisp` | None: free |
 
 - **A failed placement write does not undo the new session.** The rite prints one warning with the command that writes the placement later, for example `flint orbh move <id> --beside <caller>`. When the store has a part of the write, the warning says `written in part`, and the same command completes it.
 - **`lane add` of a subsession keeps it a subsession.** The lane stays, its placement stays `sub` of its manager, and the dispatch obligation stays. The warning names the two commands that make it a managed session: `flint orbh promote <id> --managed`, then `flint orbh manage <id> --session <orchestrator>`.
@@ -519,4 +500,3 @@ The old process verb `flint orbh adopt <id>` is now `flint orbh reclaim <id>`. I
 - **Pass off** (`flint orbh pass`, a move of named obligations only) is not built. Do not use it.
 - The rite kind `seeding` is not built.
 - The output of `spawn session` does not show the placement of a sibling. Read it with `flint orbh placement <id>`.
-- The CLI output and help still say "sub-session" in some places (for example `first sub-session:` of `spawn wisp`, and `live sub-session(s)` of an embody). That text means a session of a wisp.

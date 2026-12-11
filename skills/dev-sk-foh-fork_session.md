@@ -2,6 +2,7 @@
 description: "Fork a session (one fork or a parallel fork) to try a side path while the source continues, and check the fork origin and its spawn group"
 orb:
   - "@v1/nuucognition/session/df2c23ae-f402-4485-b1a3-bf5005470d4e#flint/nuu-orbh"
+  - "@v1/nuucognition/session/f54cbeaf-759f-457c-870b-56a50ce46df9#flint/nuu-orbh"
 orbh-fleet: kinship-1020
 ---
 
@@ -30,7 +31,7 @@ Make a new session with a copy of the context of a session. The source continues
    flint orbh fork --parallel <n> [--prompt-file <file>]… [--fleet <handle>] ["<prompt>"]
    ```
 
-3. **Read the output.** Each fork is a detached interactive session, and the next command is `flint orbh attach <id>`. When the source is in an active wisp, the fork joins it. When it does not join, the output says why.
+3. **Read the output.** Each fork is a detached interactive session, and the next command is `flint orbh attach <id>`. A fork is in no wisp, because a wisp has one session. When the source is in a wisp, the output says so: `Wisp: not joined (the source is in the wisp <id>). A wisp has one session; a fork starts as a plain session.` To give the fork its own wisp, use [[dev-sk-foh-gain_wisp]].
 4. **When `fork --compact` refuses with `seed-failed`,** no fork exists. Run the same fork without `--compact`.
 5. **Check.** `flint orbh kin <id>` shows `origin: forked from session <source> (<title>)`, and the `KIN` line of the fork shows `forked from <source>`. The forks of one `--parallel` share one spawn group, so `kin` shows them as siblings.
 6. **Later**, the source can take the work of a fork back with [[dev-wkfl-foh-consume_sessions]].

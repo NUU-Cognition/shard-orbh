@@ -3,7 +3,7 @@ id: d41b221d-2bf5-4b6b-abc4-136635209275
 org: nuucognition
 source:
   id: 4a6bc928-0ab4-43ac-aa27-97557795d539
-version: "0.9.3"
+version: "0.9.4"
 name: Orbh
 shorthand: foh
 description: "Use when a session runs under Orbh (headless, subagent, or interactive): turns and returns, delivery, the kernel, objects and chat, kinship and placement, and the flint orbh commands"

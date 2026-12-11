@@ -1,5 +1,5 @@
 ---
-description: "Core `flint orbh` reference — targets and the default target list, turn dispositions and wake scheduling, awaiting, session verbs, collection, operator lifecycle, the `--with` and `--no-behaviours` flags of shard invocations, the object verbs (`flint orbh objects`: the finder with `find`, `pick`, `open`, and `status`, reads, items, holds, exit codes, and the NUU Objects app), the publish of a NUU Artifact (`flint orbh artifacts publish`; the Artifacts shard `artf` has the rest), the attachment of a session in NUU Operations, the object notices, `flint orbh usage`, the operator read verbs, the Orbh kernel (`flint orbh kernel`: exec, wait, result, cells, commands, names, source, interrupt, status, snapshot, restart, stop), accounts, the kinship and membership verbs (`spawn`, `kin`, `party`), the placement verbs (`promote`, `adopt`, `manage`, `release`, `move`, `placement`), `reclaim`, the hand verbs (`share`, `give`), `wisp join` and `wisp leave`, the lane option `--orchestrator`, the tab Live V2 of the cockpit, store scoping, hygiene surfaces, and deeper references"
+description: "Core `flint orbh` reference — targets and the default target list, turn dispositions and wake scheduling, awaiting, session verbs, collection, operator lifecycle, the `--with` and `--no-behaviours` flags of shard invocations, the object verbs (`flint orbh objects`: the finder with `find`, `pick`, `open`, and `status`, reads, items, holds, exit codes, and the NUU Objects app), the publish of a NUU Artifact (`flint orbh artifacts publish`; the Artifacts shard `artf` has the rest), the attachment of a session in NUU Operations, the object notices, `flint orbh usage`, the operator read verbs, the Orbh kernel (`flint orbh kernel`: exec, wait, result, cells, commands, names, source, interrupt, status, snapshot, restart, stop), accounts, the kinship and membership verbs (`spawn`, `kin`, `party`), the placement verbs (`promote`, `adopt`, `manage`, `release`, `move`, `placement`), `reclaim`, the hand verbs (`share`, `give`), the lane option `--orchestrator`, the tab Live V2 of the cockpit, store scoping, hygiene surfaces, and deeper references"
 orbh-sessions:
   - "[[e07fc648-1ec0-4bf7-bc78-3de4e566702a]]"
   - "[[d1f03280-e10d-413f-a040-70c3a84feb66]]"
@@ -29,6 +29,7 @@ orb:
   - "@v1/nuucognition/session/df8d8b0a-eb2e-4c12-9aa9-e13bafc193c1#flint/nuu-orbh"
   - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
   - "@v1/nuucognition/session/2922cdb7-1f85-4ea3-bbf3-d61d19a7c686#flint/nuu-operations"
+  - "@v1/nuucognition/session/f54cbeaf-759f-457c-870b-56a50ce46df9#flint/nuu-orbh"
 orbh-fleet:
   - kinship-1020
   - objects-finder-1105
@@ -56,7 +57,7 @@ Run `flint orbh --help`, `flint orbh <cmd> --help`, and group help for the autho
 | [[dev-knw-foh-fleets]] | Declared fleets: the doctrine of a program of many sessions, the Mesh fields `orbh-fleet` and `orb:`, and the commit trailers |
 | [[dev-knw-foh-identity]] | Agent identity and session mechanics: tiers, wisps, addresses, `by` and `as`, fork, parallel fork, birth, consume, the handoff contract, and the lineage |
 | [[dev-knw-foh-kinship]] | The layers (kinship is the origin), the origin record of each node, the spawn relations, each rite with its record, siblings, and `flint orbh kin` |
-| [[dev-knw-foh-placement]] | The three levels, the four layers, the placement record, who can move a session, the place verbs, the collector outcome `placed`, share, give, the changes of consume, wisp join and leave, the lanes as managed sessions, the notices and the views, the tab Live V2, and `reclaim` |
+| [[dev-knw-foh-placement]] | The three levels, the four layers, the placement record, who can move a session, the place verbs, the collector outcome `placed`, share, give, the changes of consume, the lanes as managed sessions, the notices and the views, the tab Live V2, and `reclaim` |
 | [[dev-knw-foh-membership]] | Parties and their notices, fleets as a membership, and a recruit with no kinship |
 | [[dev-knw-foh-kernel]] | The Orbh kernel: the model, the start helpers, each verb, the two time limits, each end form of `exec` with its exit code, the cut of the output, the `KERNEL RESULT` message, names, snapshots, and restores, the `KERNEL` line, the `[kernel-state]` notice, the lifecycle, the limits, and the rules of use |
 
@@ -633,7 +634,7 @@ Each node (a session or a wisp) has four layers: its identity (who it acts as no
 
 ```bash
 # Spawn: make a node with a relation to the caller (one relation flag; the default is --child)
-flint orbh spawn session <target> "<prompt>" [--child | --sibling | --independent | --as <wisp>] \
+flint orbh spawn session <target> "<prompt>" [--child | --sibling | --independent] \
     [--headless | --interactive] [--account <name>] [--model <model>] [--fleet <handle>] [--json]
 flint orbh spawn wisp <target> "<purpose>" [--prompt "<first prompt>"] \
     [--child | --sibling | --successor <wisp> | --independent] \
@@ -651,9 +652,9 @@ flint orbh party list [--all] [--mine] [--json]
 flint orbh party close <handle> [--reason "<why>"] [--force] [--json]
 ```
 
-- **`spawn session --child`** is a dispatch, as `request` is: the child shows in `DISPATCHES`, and `flint orbh wait <id>` collects it. It is always headless, and it inherits the fleet of its parent: `--interactive` and `--fleet` refuse. Outside a session it refuses: use `--independent`. **`--sibling`** (it needs a session) and **`--independent`** start a peer that nobody collects. **`--as <wisp>`** (embody) starts a session of an active wisp. It is a peer too. A sibling gets the placement `sibling` of the caller (`via spawn`). The default mode is `--headless`. `--json` gives `{ kind, id, wispId?, alias?, origin }`.
-- **`spawn wisp`** makes a wisp (a fresh UUID, a fresh alias, and the purpose) and starts its first session, which joins the wisp before its first run. The default mode is `--interactive` (`flint orbh attach <id>`). `--child` and `--sibling` need a session. `--successor <wisp>` refuses while that wisp is active. `--json` gives `{ kind, id, alias, sessionId, origin }`.
-- **A spawn reports only what the store has.** The wisp join and the fleet join complete before the first run. A refused join abandons the session with no run (exit 1). A missing record after the start is an error (`SpawnRecordMissingError`), never a success. A launch with an origin uses the launch-host payload version 4: a host of an older build does not start it (exit 1, no session). Details: [[dev-knw-foh-kinship]] § The Spawn Relations.
+- **`spawn session --child`** is a dispatch, as `request` is: the child shows in `DISPATCHES`, and `flint orbh wait <id>` collects it. It is always headless, and it inherits the fleet of its parent: `--interactive` and `--fleet` refuse. Outside a session it refuses: use `--independent`. **`--sibling`** (it needs a session) and **`--independent`** start a peer that nobody collects. A sibling gets the placement `sibling` of the caller (`via spawn`). A session of `spawn session` is in no wisp: the option `--as <wisp>` is removed. The default mode is `--headless`. `--json` gives `{ kind, id, origin }`.
+- **`spawn wisp`** makes a wisp (a fresh UUID, a fresh alias, and the purpose) and starts its one session, which Orbh binds to the wisp before its first run. A wisp has one session for its whole life. The default mode is `--interactive` (`flint orbh attach <id>`). `--child` and `--sibling` need a session. `--successor <wisp>` refuses while that wisp is active. `--json` gives `{ kind, id, alias, sessionId, origin }`.
+- **A spawn reports only what the store has.** The bind of the session of a wisp and the fleet join complete before the first run. A refused fleet join abandons the session with no run (exit 1). When the session of a new wisp does not start, the wisp stays with no session: end that wisp, and spawn a wisp again. A missing record after the start is an error (`SpawnRecordMissingError`), never a success. A launch with an origin uses the launch-host payload version 4: a host of an older build does not start it (exit 1, no session). Details: [[dev-knw-foh-kinship]] § The Spawn Relations.
 - **The old verbs stay**, and each one writes the same origin record: `request`, `job run --agent`, and a worker of a member are a child spawn; a bare `launch` is an independent spawn; `fork`, `birth`, and `wisp gain` write their own rites.
 - **`kin`** prints IDENTITY, PLACEMENT (for a session), KINSHIP (the ancestry and the descent as trees, then the siblings), and MEMBERSHIP (the fleet and the parties). The default ref is the calling session. `--depth` is 1 to 5 (the default is 2). `--up` and `--down` together refuse. `--json` gives `{ root, depth, graph, summary, siblings, wisp?, party? }`. It reads the store directly and writes nothing.
 - **A party notice** goes to each other member at each join, leave, and close. It never wakes a session. The Page shows it one time on a `PARTY` line ([[dev-knw-foh-page]] § The KIN and PARTY Lines).
@@ -677,9 +678,6 @@ flint orbh share <target> "<topic>" [--session <source>] [--file <seed file>] [-
 flint orbh give <target> [--session <source>] [--json]
 flint orbh give handoff | give cancel [--session <source>] | give decline <source> "<reason>" | give status [<session>]
 
-# Wisp join and leave: a session is in one wisp at a time
-flint orbh wisp join <wisp> [--session <id>] [--json]
-flint orbh wisp leave [--session <id>] [--reason "<why>"] [--json]
 ```
 
 - **The output of a place verb** has one line for each session (the old and the new placement), then the outcome of the obligation (`none`, `created`, `cleared on <holder>`, or `moved from <holder> to <manager>`) and the next command. `--json` gives `{ ok, results, refusals, unchanged, completed }`. `completed` is always there, and it can be empty. An item of `results` has `obligationHolder` when the writer cleared or moved an obligation. A refusal exits 1 and names a next command. A request that changes nothing prints `unchanged: …` and exits 0.

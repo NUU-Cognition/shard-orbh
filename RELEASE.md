@@ -1,3 +1,15 @@
+# 0.9.4
+
+- **Why this version.** NUU Operations Task 608 (flint `4537260fa`, fleet `ops-wisps-1to1-1211`) made the wisp strict: a wisp has one session for its whole life, and a session has one wisp. That fleet changed the code only, so the text of 0.9.3 still taught the old model and three removed commands.
+- **A wisp has one session.** `init-foh`, `knw-foh-identity`, `knw-foh-kinship`, `knw-foh-placement`, `knw-foh-cli`, `knw-foh-membership`, `knw-foh-fleets`, and `knw-foh-compaction`: the two ways to a wisp are `wisp gain` and `spawn wisp`; the session of a wisp does not change; the wisp memory belongs to that one session; the refusals `WISP_ALREADY_GAINED` and `WISP_ALREADY_BOUND`; the events of an old log and the fold revision 3.
+- **Removed commands.** `wisp join`, `wisp leave`, and the option `spawn session --as <wisp>` are removed from each file. `knw-foh-placement` has a short part that says what to use in their place. `knw-foh-kinship` § Embody is now only the rite of the session of `spawn wisp`.
+- **A fork is in no wisp.** `knw-foh-identity`, `knw-foh-kinship`, `knw-foh-coordination`, and `sk-foh-fork_session`, with the new output line of a fork.
+- **A wisp as a consume source** means its one session: `knw-foh-identity` and `wkfl-foh-consume_sessions`.
+- **A party notice** goes to the session of a member wisp: `knw-foh-membership` and the skills `sk-foh-join_party`, `sk-foh-leave_party`, and `sk-foh-close_party`.
+- **`spawn wisp`.** `knw-foh-kinship`, `knw-foh-cli`, and `sk-foh-spawn_wisp` have the new output (`alias:`, `purpose:`, and `session: … · embody`) and the two next commands for a wisp whose session did not start.
+- **Removed files:** the skills `sk-foh-embody_wisp`, `sk-foh-join_wisp`, and `sk-foh-leave_wisp` (see `MIGRATIONS.md`).
+- Requires a Flint CLI with the wisp model of Task 608 (flint `4537260fa` or later).
+
 # 0.9.3
 
 - **Why this version.** The shard audit 1209 (NUU Operations Task 574, Report 027, fleet `shard-update-1209`) found text that the code of 2026-12-01 to 2026-12-08 made wrong.

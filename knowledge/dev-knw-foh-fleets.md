@@ -10,6 +10,7 @@ orb:
   - "@v1/nuucognition/session/a44a4188-6dff-40db-9dcd-9103c9004acc#flint/nuu-flint"
   - "@v1/nuucognition/session/df8d8b0a-eb2e-4c12-9aa9-e13bafc193c1#flint/nuu-orbh"
   - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
+  - "@v1/nuucognition/session/f54cbeaf-759f-457c-870b-56a50ce46df9#flint/nuu-orbh"
 orbh-fleet:
   - kinship-1020
   - steel-map-refresh-1104
@@ -71,7 +72,7 @@ A bare `update list --fleet` (with no handle) is the deprecated name of `update 
 
 - **Descendants are automatic.** A subagent of a member (`request`, `job run --agent`, a worker of a member) is a member from its first event (`role descendant`, `via inherit`). It needs no command.
 - **Declare stamps the present tree.** `fleet declare` stamps each session under the root (`via backfill`). So a manager can declare after its first wave. The backfill does not change the actor of an update that a child already sent. Use `--no-backfill` to stamp only the root.
-- **A bare peer is not a member.** `launch` with no `--fleet` gives a session in no fleet. In the same way, `spawn session --sibling`, `--independent`, and `--as <wisp>` give a session in no fleet, unless you give `--fleet <handle>`. `spawn session --child` is a dispatch, so its child inherits the fleet, and `--fleet` refuses.
+- **A bare peer is not a member.** `launch` with no `--fleet` gives a session in no fleet. In the same way, `spawn session --sibling` and `--independent` give a session in no fleet, unless you give `--fleet <handle>`. `spawn session --child` is a dispatch, so its child inherits the fleet, and `--fleet` refuses.
 - **A recruit has no kinship to the fleet.** `fleet join` adds a session that is not a descendant, and it writes no kinship record. The root is not the kinship parent of the recruit, and the recruit owes no result to the root. Example: in [[dev-knw-foh-membership]] § A Recruit With No Kinship.
 - **A fleet is not a party.** The rule "one membership for each session" below is for fleets only. A member of a fleet can also be in many parties ([[dev-knw-foh-membership]] § Parties).
 - **One membership for each session.** A member of an open fleet cannot declare or join another fleet. It must `fleet leave` first. A stamp of a closed fleet does not count.

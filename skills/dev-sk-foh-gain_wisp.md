@@ -2,6 +2,7 @@
 description: "Gain a wisp: give a session that exists (this session or a selected one) a wisp identity with a purpose, and check the wisp origin, the WISP line, and the memory of that session"
 orb:
   - "@v1/nuucognition/session/df2c23ae-f402-4485-b1a3-bf5005470d4e#flint/nuu-orbh"
+  - "@v1/nuucognition/session/f54cbeaf-759f-457c-870b-56a50ce46df9#flint/nuu-orbh"
 orbh-fleet: kinship-1020
 ---
 
@@ -11,7 +12,7 @@ Run `flint shard start orbh` if you haven't already.
 
 # Skill: Gain Wisp
 
-Give a session that exists a wisp identity with a purpose. The session becomes the first sub-session of the new wisp. Use it when the work of this session will outlive this session. To make a wisp with a new session, use [[dev-sk-foh-spawn_wisp]].
+Give a session that exists a wisp identity with a purpose. The session becomes the one session of the new wisp, for the whole life of the wisp. Use it when this session needs a name, a purpose, and a memory folder that stay across its compactions. To make a wisp with a new session, use [[dev-sk-foh-spawn_wisp]].
 
 # Input
 

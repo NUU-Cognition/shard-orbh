@@ -4,6 +4,7 @@ orb:
   - "@v1/nuucognition/session/df2c23ae-f402-4485-b1a3-bf5005470d4e#flint/nuu-orbh"
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
   - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
+  - "@v1/nuucognition/session/f54cbeaf-759f-457c-870b-56a50ce46df9#flint/nuu-orbh"
 orbh-fleet:
   - kinship-1020
   - placement-1123
@@ -38,7 +39,7 @@ This session (the consumer) continues the work of N sessions in one session. Eac
 - **Check that consume is the right rite.** A source with no open obligation and finished work: use [[dev-sk-foh-birth_session]]. A side path while the source continues: use [[dev-sk-foh-fork_session]]. Your own full context: compact ([[dev-knw-foh-compaction]]).
 - **Read each source.** Run `flint orbh peek <id>` and `flint orbh kin <id>`. Note its state (working, dormant, died, or cannot run), its fleet role, and its open frames.
 - **Know the refusals.** `consume` refuses a source that is not in the store of the consumer (`not-found`), this session (`self`), the same source two times (`duplicate`), an orb agent (`orb-agent`), a source in another space (`other-store`), a consumed source (`consumed-already`), and a discarded source (`discarded`). A live claim of another consumer also refuses. A source with an open offer of a give to a different session refuses with `offered-to`: only that target can consume it. A consumed session does not consume.
-- **A wisp as a source:** Orbh consumes each member session of the wisp that is not consumed yet. The consumer does not join the wisp.
+- **A wisp as a source:** a wisp ref means the one session of the wisp. Orbh consumes that session when it is not consumed yet. The consumer does not get the wisp. When the session of the wisp changes during the consume, the verb refuses: run it again.
 - **A source with an open offer to this session:** run `flint orbh give status` to see the offer and its handoff. A source that gave itself and wrote its handoff with `give handoff` gets no handoff turn, when it did not run after that handoff.
 - Tell the person the sources, and that each source ends and its obligations move to this session. Get a yes before Stage 2.
 - Once the person confirms the sources, progress to the next stage.

@@ -4,6 +4,7 @@ orb:
   - "@v1/nuucognition/session/df2c23ae-f402-4485-b1a3-bf5005470d4e#flint/nuu-orbh"
   - "@v1/nuucognition/session/3b28b842-875b-44ba-a0fb-5bfa1664a79d#flint/nuu-orbh"
   - "@v1/nuucognition/session/94bd4431-145d-4bb1-8469-7883a6f6dc71#flint/nuu-operations"
+  - "@v1/nuucognition/session/f54cbeaf-759f-457c-870b-56a50ce46df9#flint/nuu-orbh"
 orbh-fleet:
   - kinship-1020
   - placement-1123
@@ -20,7 +21,7 @@ The design is in NUU Orbh Notepad 109 (# 1 to # 5) and its build contract, "Kins
 
 | Layer | Its question | When Orbh writes it | Can it change? | The records |
 |---|---|---|---|---|
-| **Identity** | Who does the node act as now? | At `wisp gain`, at embody, at `wisp join` and `wisp leave`, and when a fork joins a wisp | Yes | `wispId`, and the `as` of `flint address me` |
+| **Identity** | Who does the node act as now? | At `wisp gain`, at the bind of the session of `spawn wisp`, and at `wisp end` | Yes, but a session gains only one wisp, and a wisp keeps its one session | `wispId`, and the `as` of `flint address me` |
 | **Kinship** | Where did the node come from? | One time, in the rite that makes the node | No. There is no reparent of the origin (R12 of Mission 027). | `kinOrigin`, `kinChildren`, `kinRelated`, `kinRevived`, and the old records |
 | **Placement** | Where does the session stand now, in relation to one other session? | At a rite that writes a placement, at each place verb, and at a consume | Yes. The history stays. | `metadata.placement`, `metadata.placementHistory`, and `parentSessionId` by the mirror rule ([[dev-knw-foh-placement]]) |
 | **Membership** | What does the node belong to now? | At each join, leave, and close | Yes. The history stays. | The fleet stamp and the party spools ([[dev-knw-foh-membership]]) |
@@ -33,7 +34,7 @@ A simple test: a fact of kinship is true for all time. A fact of placement or of
 
 - **A node is a session or a wisp.** A party and a fleet are groups. They are not nodes of kinship.
 - **A session** runs a harness. It has one context at a time. A compaction gives it a new context, and its id stays.
-- **A wisp** is a named identity with a purpose ([[dev-knw-foh-identity]] § The Wisp). A session outlives its contexts. In the same way, a wisp outlives its sessions.
+- **A wisp** is a named identity with a purpose ([[dev-knw-foh-identity]] § The Wisp). A session outlives its contexts, and a wisp has that one session for its whole life.
 - The orb, the comet, and the star have no kinship verb now.
 
 ### The Words for the Relations
@@ -45,7 +46,7 @@ A simple test: a fact of kinship is true for all time. A fact of placement or of
 | **manager** | The session that a `sub` or a `managed` session stands under now. It is placement, not kinship. | `metadata.placement.of`, or the derived placement |
 | **`by`** | The session that ran the rite. It is provenance, not kinship. It is absent when a person ran the rite outside a session. | `kinOrigin.by` |
 
-A dispatch child has the same session as its kinship parent, its `for` parent, and its `by`, until a place verb moves it. A spawned wisp has its kinship parent in the identity of the caller, no `for` parent, and the calling session as `by`. An embodied session (`spawn session --as`) has the wisp as its kinship parent and no `for` parent.
+A dispatch child has the same session as its kinship parent, its `for` parent, and its `by`, until a place verb moves it. A spawned wisp has its kinship parent in the identity of the caller, no `for` parent, and the calling session as `by`. The session of a spawned wisp has the wisp as its kinship parent (rite `embody`) and no `for` parent.
 
 ## The Two Rules
 
@@ -62,9 +63,9 @@ flint orbh spawn wisp claude/o55h "The wisp name generation"
 
 The session child owes its result to the session `9010418b`, so the session is its parent. The wisp child is a fact about two wisps, so the wisp is its parent. `by` keeps the session that ran each rite.
 
-**2. A wisp runs no harness.** A wisp acts only through its sessions: the sessions with its `wispId`. To give work to a wisp, start a session of the wisp, or join a session that exists to the wisp (`flint orbh wisp join`).
+**2. A wisp runs no harness, and it has one session.** A wisp acts only through its one session: the session with its `wispId`. To give work to a wisp, give the work to that session. No verb starts a second session of a wisp (NUU Operations Task 608).
 
-Example: `flint orbh spawn wisp claude/o55h "The wisp name generation"` makes the wisp Final Sandy Origin and starts its first session. That session has the origin `embody`/`child` of the wisp. Later, `flint orbh spawn session claude/o55h "Polish the noun list" --as final-sandy-origin` starts one more session of the same wisp.
+Example: `flint orbh spawn wisp claude/o55h "The wisp name generation"` makes the wisp Final Sandy Origin and starts its one session. That session has the origin `embody`/`child` of the wisp. Later work for the wisp goes to that session, for example with `flint orbh message send <session id> "Polish the noun list"`.
 
 ## The Origin Record: `kinOrigin`
 
@@ -91,7 +92,7 @@ Each rite that makes a node writes one origin record on the new node. Orbh write
 - **Where it is.** A session keeps the four keys in its `metadata`: `kinOrigin`, `kinChildren`, `kinRelated`, and `kinRevived`. A wisp keeps its origin and its parent side in its spool: the event `wisp.kinOrigin` at its creation, and one `wisp.kinLink` event for each entry of its parent side. The session summary shows the keys in `relations`.
 - **The parent side.** After the new node exists, Orbh appends one entry (`{ kind, id, rite, relation, at, group? }`) to `kinChildren` of each kinship parent, and to `kinRelated` of the anchor. It appends under a lock of that node, after a fresh read. A second append of the same id changes nothing. Thus each link has two sides.
 - **A failure of the parent side does not undo the new node.** Orbh prints one warning. The readers still find the child from its `kinOrigin`.
-- **The old records stay.** `kinOrigin` is one more record. It does not replace them. A rite does not change `forkedFrom`, `bornFrom`, or the fleet stamp. A place verb can change `parentSessionId` (the mirror rule), and `wisp join` and `wisp leave` change `wispId`: these changes are placement and identity, not kinship.
+- **The old records stay.** `kinOrigin` is one more record. It does not replace them. A rite does not change `forkedFrom`, `bornFrom`, or the fleet stamp. A place verb can change `parentSessionId` (the mirror rule): that change is placement, not kinship.
 - **A node from before this build has no `kinOrigin`.** It is valid. The readers derive its origin from the old records: `forkedFrom` gives `fork`, `bornFrom` gives `birth`, and `parentSessionId` gives `spawn`/`child`. They mark that origin as derived: `flint orbh kin` and `inspect` add `from the old records`. A node with no origin at all shows `no recorded origin`.
 - **The first placement write stores the derived origin.** At the first placement write of a session with no `kinOrigin`, Orbh writes the derived origin as a stored origin, with no derived mark. Thus the origin survives the move of `parentSessionId`. A later write derives nothing. A reader also derives no origin from `parentSessionId` for a session with a stored placement or a past placement: its `parentSessionId` can be the mark of an adopt ([[dev-knw-foh-placement]] § The Mirror Rule).
 - **The readers ignore an item of a bad shape.** They never stop on it.
@@ -101,7 +102,7 @@ Each rite that makes a node writes one origin record on the new node. Orbh write
 `flint orbh spawn` is the one front for the new rites. Give one relation flag. The flags are mutually exclusive, and the default is `--child`.
 
 ```bash
-flint orbh spawn session <target> "<prompt>" [--child | --sibling | --independent | --as <wisp>] \
+flint orbh spawn session <target> "<prompt>" [--child | --sibling | --independent] \
     [--headless | --interactive] [--account <name>] [--model <model>] [--fleet <handle>] [--json]
 flint orbh spawn wisp <target> "<purpose>" [--prompt "<first prompt>"] \
     [--child | --sibling | --successor <wisp> | --independent] \
@@ -114,10 +115,9 @@ flint orbh spawn wisp <target> "<purpose>" [--prompt "<first prompt>"] \
 | `--sibling` | A peer. Parents: the `kinOrigin.parents` of the caller as they are (also none). For a caller with no `kinOrigin`: [its `for` parent], else none. Anchor: the caller. Nobody owes a result. It gets the placement `sibling` of the caller (`via spawn`). Outside a session it refuses: a sibling needs a caller. | Parents: the `kinOrigin.parents` of the identity of the caller. Anchor: the identity of the caller. Outside a session it refuses. |
 | `--successor <wisp>` | — | Parents: the `kinOrigin.parents` of that wisp. Anchor: that wisp. It refuses while that wisp is active: end it first with `flint orbh wisp end`. It also works outside a session. |
 | `--independent` | A peer with no kinship parent, as the bare `flint orbh launch`. It also works outside a session. | A wisp with no kinship parent. It also works outside a session. |
-| `--as <wisp>` | **Embody.** A peer: `parentSessionId` is null, and nobody owes a result. Rite `embody`, parents: [the wisp]. The wisp must be active. | — |
 
-- **The default mode** of `spawn session` is `--headless`. The default mode of `spawn wisp` is `--interactive`: its first session is a detached interactive session, as `birth` starts it. `--headless` and `--interactive` together refuse.
-- **A sibling, an independent session, and an embodied session are peers.** `parentSessionId` is null, and nobody collects them. A sibling has the placement `sibling` of the caller. An independent session and an embodied session are free. When the placement write fails, the session stays, and the output has one warning with the command that writes it later. They take no fleet by inheritance. `--fleet <handle>` makes the new session a member of an open fleet. The join completes before the first run, also for an interactive session. The output has the line `Fleet: <handle> (<name>) · member · via launch` only after Orbh stored the membership. When the join is refused (for example, the fleet closed after the plan), Orbh abandons the session with no run, and the command exits 1 with the reason.
+- **The default mode** of `spawn session` is `--headless`. The default mode of `spawn wisp` is `--interactive`: its session is a detached interactive session, as `birth` starts it. `--headless` and `--interactive` together refuse.
+- **A sibling, an independent session, and the session of a spawned wisp are peers.** `parentSessionId` is null, and nobody collects them. A sibling has the placement `sibling` of the caller. An independent session and the session of a spawned wisp are free. When the placement write fails, the session stays, and the output has one warning with the command that writes it later. They take no fleet by inheritance. `--fleet <handle>` makes the new session a member of an open fleet. The join completes before the first run, also for an interactive session. The output has the line `Fleet: <handle> (<name>) · member · via launch` only after Orbh stored the membership. When the join is refused (for example, the fleet closed after the plan), Orbh abandons the session with no run, and the command exits 1 with the reason.
 - **The output** names the new node, its relation and its rite, its parents, its anchor, and the next command:
 
   ```
@@ -128,8 +128,8 @@ flint orbh spawn wisp <target> "<purpose>" [--prompt "<first prompt>"] \
   ```
 
   The next command is `flint orbh wait <id>` for a child, `flint orbh attach <id>` for an interactive session, and `flint orbh inspect <id>` for a headless peer.
-- **`--json`** gives `{ kind, id, wispId?, alias?, origin }` for `spawn session`, and `{ kind, id, alias, sessionId, origin }` for `spawn wisp`.
-- **A spawn reports only what the store has.** After the start, Orbh reads the store. A missing origin, a missing wisp join, or a missing fleet membership is an error (`SpawnRecordMissingError`, exit 1, with the close command of the session), never a success. Orbh does not join a wisp or a fleet after the first run.
+- **`--json`** gives `{ kind, id, origin }` for `spawn session`, and `{ kind, id, alias, sessionId, origin }` for `spawn wisp`.
+- **A spawn reports only what the store has.** After the start, Orbh reads the store. A missing origin, a missing bind of the session of a wisp, or a missing fleet membership is an error (`SpawnRecordMissingError`, exit 1, with the close command of the session), never a success. Orbh does not bind a wisp or join a fleet after the first run.
 - **The launch host.** A launch with a kinship origin or an embody uses the launch-host payload version 4. A launch host of an older build does not start it: the caller gets exit 1, and no session exists. This applies to `request -q` with a dispatcher too.
 - **A replay of a dispatch.** A second `spawn session --child` with the same prompt in the same turn of the parent starts no second child. It re-attaches to the open dispatch: `Warning: re-attached to the open dispatch <id> of the same prompt`. For a child from before this build, the output says `relation: child (rite spawn, derived from the old records)`, `--json` adds `"originDerived": true`, and the next command is `flint orbh wait <id>`. Orbh writes no origin for that child.
 - **A headless `spawn session` gets no preset title.** The new session registers its own title.
@@ -149,43 +149,41 @@ Each block gives when to use the rite, the command, what Orbh records, and one e
 
 ### Spawn a Wisp
 
-- **When:** start a new identity with its own purpose, and its first session.
+- **When:** start a new identity with its own purpose, and its one session.
 - **Command:** `flint orbh spawn wisp <target> "<purpose>" [--prompt "<first prompt>"] [--child | --sibling | --successor <wisp> | --independent]`.
-- **What it does:** Orbh makes the wisp (a fresh UUID, a fresh alias, and the purpose), writes its origin, and starts its first session. The first session joins the wisp before its first run, in the headless and in the interactive mode, so that run has `ORBH_WISP_MEMORY_DIR`. Its title is the purpose. Its first prompt names the wisp and its parent, gives the purpose and the memory folder (read `MEMORY.md` first), and then gives the `--prompt` text.
+- **What it does:** Orbh makes the wisp (a fresh UUID, a fresh alias, and the purpose), writes its origin, and starts its one session. Orbh binds the session to the wisp before its first run, in the headless and in the interactive mode, so that run has `ORBH_WISP_MEMORY_DIR`. The description of the session is "The session of the wisp <Name>.". Its first prompt names the wisp and its parent, gives the purpose and the memory folder (read `MEMORY.md` first), and then gives the `--prompt` text.
 - **The output:**
 
   ```
   spawned: wisp Fabled Wintry Anklet (bdf87e94-…)
+  alias: fabled-wintry-anklet
+  purpose: <purpose>
   relation: child (rite spawn)
   parents: session 647fed45
   memory: <orbRoot>/spaces/flint/spools/bdf87e94-…/scratch/memory
-  first sub-session: 346b0343-… · headless · embody
+  session: 346b0343-… · headless · embody
   ```
 
   With the default `--interactive`, the output also has `next: flint orbh attach <id>`.
-- **When the first launch fails,** the wisp stays. The verb prints the next command (`flint orbh spawn session <target> "<prompt>" --as <alias>`) and exits 1.
-- **Records:** `wisp.kinOrigin` on the new wisp, with the rite `spawn`. The parent side on each kinship parent, and on the anchor. The first session gets `wispId` and its own origin: rite `embody`, relation `child`, parents [the new wisp]. `flint orbh wisp show --json` gives `kinOrigin`, `kinChildren`, and `kinRelated`.
+- **When the session does not start,** the wisp stays with no session, and the verb exits 1. It prints the two next commands: `flint orbh wisp end "<reason>" --wisp <alias>`, then `flint orbh spawn wisp <target> "<purpose>"`. No verb gives that wisp a session later.
+- **Records:** `wisp.kinOrigin` on the new wisp, with the rite `spawn`. The parent side on each kinship parent, and on the anchor. Its session gets `wispId` and its own origin: rite `embody`, relation `child`, parents [the new wisp]. `flint orbh wisp show --json` gives `kinOrigin`, `kinChildren`, and `kinRelated`.
 - **A successor gets a fresh alias.** A numeral name ("… II") is not in this build.
 - **Example:** an ended wisp Quiet Amber Heron had a purpose that is not done. `flint orbh spawn wisp claude/o55h "Finish the lineage view" --successor quiet-amber-heron` makes a new wisp with the parents of Quiet Amber Heron, and Quiet Amber Heron as its anchor.
 - The skill: [[dev-sk-foh-spawn_wisp]].
 
 ### Embody
 
-- **When:** give one more task to a wisp that is active. The new session acts as the wisp.
-- **Command:** `flint orbh spawn session <target> "<prompt>" --as <wisp>`.
-- **Records:** the new session gets `wispId` (the event `wisp.joined` with `via: 'embody'` on the wisp spool) and the origin `embody`/`child` with parents [the wisp]. The wisp gets the parent side. The session joins the wisp before its first run, in the headless and in the interactive mode, so its first run gets `ORBH_WISP_MEMORY_DIR`.
-- **A refused join stops the start.** When the wisp ended after the plan, Orbh abandons the new session with no run and clears its wisp keys. The command exits 1 with the reason.
+- **What it is now:** the rite of the one session that `spawn wisp` starts. There is no verb for an embody. The option `spawn session --as <wisp>` is removed (NUU Operations Task 608), because a wisp has one session.
+- **Records:** the session of the new wisp gets `wispId` (the event `wisp.joined` with `via: 'embody'` on the wisp spool) and the origin `embody`/`child` with parents [the wisp]. The wisp gets the parent side. Orbh binds the session before its first run, in the headless and in the interactive mode, so its first run gets `ORBH_WISP_MEMORY_DIR`.
 - **It is a peer.** `parentSessionId` is null, and nobody collects its result.
-- **The live sessions of the wisp.** The output has the line `wisp: <Wisp Name> (<id>) · <n> live sub-session(s)` (the CLI text). A live session of the wisp is a session of the wisp whose work state is not terminal. More than one live session of one wisp is permitted.
-- **An ended wisp refuses:** "A session embodies an active wisp only. To continue its work, spawn a successor". An unknown wisp refuses: `No wisp has the id or alias <ref>.`
-- **Example:** `flint orbh spawn session claude/o55h "Review the noun list" --as final-sandy-origin` starts a session of Final Sandy Origin. Its title shows `Final Sandy Origin: <title>`.
-- The skill: [[dev-sk-foh-embody_wisp]].
+- **A second session refuses.** A bind of a second session to a wisp refuses with `WISP_ALREADY_BOUND`.
+- **A session from before Task 608** can have the origin `embody` from the removed option `spawn session --as`. Its origin stays, because kinship does not change.
 
 ### Fork
 
 - **When:** try a side path while the source continues.
 - **Command:** `flint orbh fork [<target>] ["<prompt>"] [--compact]`, or `flint orbh fork --parallel <n>` ([[dev-knw-foh-identity]] § Fork and Parallel Fork).
-- **Records:** the origin `fork`/`child` with parents [the source]. The forks of one `--parallel` share one `group`. The source gets the parent side. The old record `forkedFrom` stays. A fork of a session in an active wisp joins that wisp (identity). The kinship parent stays the source session. The fork gets the placement `sibling` of the source (`via fork`), also a fork that the Flint server starts.
+- **Records:** the origin `fork`/`child` with parents [the source]. The forks of one `--parallel` share one `group`. The source gets the parent side. The old record `forkedFrom` stays. A fork is in no wisp, also when its source is the session of a wisp ([[dev-knw-foh-identity]] § Fork and Parallel Fork). The kinship parent is the source session. The fork gets the placement `sibling` of the source (`via fork`), also a fork that the Flint server starts.
 - **Example:** `flint orbh fork --parallel 3 --fleet kinship-1020 "Try one design each"` makes three forks with one `group`. Orbh derives that they are siblings.
 - The skill: [[dev-sk-foh-fork_session]].
 
@@ -215,13 +213,6 @@ Each block gives when to use the rite, the command, what Orbh records, and one e
 - **Example:** session `833dd8ce` runs `flint orbh consume 9010418b`. The `KIN` line of `9010418b` then has the segment `consumed into <label> <time>`, and the label names `833dd8ce`.
 - The workflow: [[dev-wkfl-foh-consume_sessions]].
 
-### Wisp Join and Wisp Leave
-
-- **When:** a session that exists continues the purpose of a different wisp, or its work moves away from the purpose of its wisp.
-- **Command:** `flint orbh wisp join <wisp> [--session <id>]` and `flint orbh wisp leave [--session <id>] [--reason "<why>"]`.
-- **Records:** `wisp.joined` with `via: 'join'`, or `wisp.left`, on the wisp spool, and the wisp keys of the session. These are identity. They write no kinship record: the session keeps its origin, and the wisp gets no parent side. A session is in one wisp at a time.
-- The skills: [[dev-sk-foh-join_wisp]] and [[dev-sk-foh-leave_wisp]].
-
 ### Compact
 
 - **When:** your own context is full ([[dev-knw-foh-compaction]]).
@@ -242,12 +233,10 @@ Each block gives when to use the rite, the command, what Orbh records, and one e
 |---|---|---|---|---|
 | spawn session `--child` | a new node, parent: the caller | none | the derived `sub` of the caller | the child inherits the fleet of its parent (`--fleet` refuses) |
 | spawn session `--sibling`, `--independent` | a new node, parents by the relation | none | `sibling` of the caller (`via spawn`), or free | none, or `--fleet` |
-| embody (`--as`) | a new node, parent: the wisp | the session acts as the wisp | free | none, or `--fleet` |
-| spawn wisp | a new wisp and its first session (embody) | the session acts as the new wisp | free | none |
-| fork | a new node, parent: the source | joins the active wisp of the source | `sibling` of the source (`via fork`) | none, or `fork --parallel --fleet` |
+| spawn wisp | a new wisp and its one session (rite `embody`) | the session acts as the new wisp | free | none |
+| fork | a new node, parent: the source | none: a fork is in no wisp | `sibling` of the source (`via fork`) | none, or `fork --parallel --fleet` |
 | birth | a new node, 1 to 8 parents | none: outside each wisp | free | none: outside each fleet |
 | wisp gain | a new wisp, parent: the session | the session acts as the wisp | none | none |
-| wisp join, wisp leave | none | the session acts as the wisp, or as itself again | none | none |
 | consume (also the accept of a give) | the sources end into the consumer | none | each moved child: `sub` of the consumer; each managed session: `managed` by the consumer | the roles of the sources go to the consumer |
 | promote, adopt, manage, release, move | none | none | the new placement | none |
 | share | none | none | none | none (`sharedTo` and `sharedFrom`) |

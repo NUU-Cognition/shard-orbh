@@ -15,6 +15,7 @@ orb:
   - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
   - "@v1/nuucognition/session/5dfde5a5-221a-4e1b-bddc-dad3cb23b976#flint/nuu-orbh"
   - "@v1/nuucognition/session/df8d8b0a-eb2e-4c12-9aa9-e13bafc193c1#flint/nuu-orbh"
+  - "@v1/nuucognition/session/f54cbeaf-759f-457c-870b-56a50ce46df9#flint/nuu-orbh"
 orbh-fleet:
   - orbh-kernel-763
   - kernel-plan-1130
@@ -147,7 +148,7 @@ A person can run `compact start` in the pane of an interactive session, for exam
 
 - **Each run gets `ORBH_SCRATCH_DIR`**, the absolute path of this folder (task jn77hb87). The launcher makes the folder. An inherited value of another session is dropped.
 - **Keep every temporary file there**, not in `/tmp` and not in the scratchpad that a harness names (Claude Code names its own "Scratchpad directory"). The launch prompt says that the Orbh folder replaces it. When the variable is empty, use the path above.
-- **The wisp memory is a different folder.** A session in a wisp also has `ORBH_WISP_MEMORY_DIR`, the memory folder of its wisp, which outlives each session of the wisp. See [[dev-knw-foh-identity]] § Its Memory.
+- **The wisp memory is a different folder.** A session in a wisp also has `ORBH_WISP_MEMORY_DIR`, the memory folder of its wisp, which stays across each compaction and each run of the session. See [[dev-knw-foh-identity]] § Its Memory.
 
 ## Who executes
 

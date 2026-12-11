@@ -2,6 +2,7 @@
 description: "Leave a party (default: the identity of the caller and its one open party) with a reason, and check the membership of the selected node after"
 orb:
   - "@v1/nuucognition/session/df2c23ae-f402-4485-b1a3-bf5005470d4e#flint/nuu-orbh"
+  - "@v1/nuucognition/session/f54cbeaf-759f-457c-870b-56a50ce46df9#flint/nuu-orbh"
 orbh-fleet: kinship-1020
 ---
 
@@ -37,6 +38,6 @@ Take a node out of a party. The default member is your identity: your active wis
 # Output
 
 - The event `party.left` on the party spool, with the reason in the history
-- One notice in `core:party-notices` of each other member session, and of each live sub-session of each other member wisp
+- One notice in `core:party-notices` of each other member session, and of the live session of each other member wisp
 
 See [[dev-knw-foh-membership]] § Parties.

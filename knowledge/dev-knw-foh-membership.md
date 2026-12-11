@@ -3,6 +3,7 @@ description: "Membership — the layer of what a node belongs to now: parties (t
 orb:
   - "@v1/nuucognition/session/df2c23ae-f402-4485-b1a3-bf5005470d4e#flint/nuu-orbh"
   - "@v1/nuucognition/session/1cfe2979-fbaf-49de-9156-0cbe70ee3ed3#flint/nuu-orbh"
+  - "@v1/nuucognition/session/f54cbeaf-759f-457c-870b-56a50ce46df9#flint/nuu-orbh"
 orbh-fleet: kinship-1020
 ---
 
@@ -57,17 +58,17 @@ flint orbh party close <handle> [--reason "<why>"] [--force] [--json]
 
 ### A Wisp as a Member
 
-- A wisp joins as one member. Its sub-sessions do not join one by one.
+- A wisp joins as one member. The session of the wisp is not a second member.
 - When the caller acts as a wisp, `party join <handle>` joins the wisp, not the session. To join the session alone, give `--session "$ORBH_SESSION_ID"`.
-- Each live sub-session of a member wisp gets the notices of the party.
-- The `PARTY` line of a sub-session lists the parties of its wisp and the parties of the session itself.
+- The session of a member wisp gets the notices of the party, when it is live.
+- The `PARTY` line of the session of a wisp lists the parties of its wisp and the parties of the session itself.
 
 ### The Notices
 
-At each join, leave, and close, each **other** member gets a notice. The node that the event is about gets no notice: the node that joined or left, or the node that closed the party. A session that acts as that node (a sub-session of that wisp) gets no notice too.
+At each join, leave, and close, each **other** member gets a notice. The node that the event is about gets no notice: the node that joined or left, or the node that closed the party. The session that acts as that node (the session of that wisp) gets no notice too.
 
 - **A session member** gets one record in its slice `core:party-notices`: `{ id, party, event, about, aboutLabel, at, delivered }`. `event` is `joined`, `left`, or `closed`. `about` is the node that joined or left, or the node that closed the party. For a close by a person, `about` is null and `aboutLabel` is "a person".
-- **A wisp member** gets the record in each of its live sub-sessions.
+- **A wisp member** gets the record in its session, when that session is live.
 - **An ended session gets no record.** "Ended" here means a terminal work state: `finished` or `abandoned`. Orbh reads the state again at the write. An awaiting session is not ended: it gets the record.
 - **A notice never wakes a session.** It starts no run, and it is not a message. An awaiting member sees it at its next turn.
 - **A working member** sees it on its Page. With managed delivery, the manager sends a Page to a working session when it has an undelivered party notice. The manager reads the session again before each send. When the session no longer works, the manager does not send the Page, and the notice stays pending. The orchestrator sweep never wakes an awaiting session for it.
@@ -90,7 +91,7 @@ A node can be in many parties at the same time. Each party has its own members a
 Example: the wisp Final Sandy Origin owns the wisp names. It reviews with a builder wisp in the party `names-review`, and it reports to the Steel lane in the party `steel-names`.
 
 ```bash
-# in a sub-session of Final Sandy Origin
+# in the session of Final Sandy Origin
 flint orbh party create names-review --purpose "Review each new word list"
 flint orbh party join steel-names
 flint orbh party list --mine          # both parties of the wisp
@@ -105,7 +106,7 @@ A fleet is a membership: a group for one program, with a root, a charter, and on
 - **One open fleet for each session.** A member of an open fleet cannot declare or join another fleet. It must leave first. This rule does not apply to parties.
 - **Most members are descendants.** A dispatch child of a member is a member from its first event (`via inherit`). That is a membership rule that rides on the dispatch.
 - **A fleet can recruit any node.** `flint orbh fleet join <handle> --session <id>` adds a session that is not a descendant. `flint orbh launch <target> "<duty>" --fleet <handle>` and `flint orbh spawn session <target> "<duty>" --sibling --fleet <handle>` add a new peer.
-- **A peer takes no fleet by inheritance.** `spawn session --sibling`, `--independent`, and `--as <wisp>` give a session in no fleet, unless you give `--fleet`. `spawn session --child` is a dispatch: the child inherits the fleet of its parent, and `--fleet` refuses.
+- **A peer takes no fleet by inheritance.** `spawn session --sibling` and `--independent` give a session in no fleet, unless you give `--fleet`. `spawn session --child` is a dispatch: the child inherits the fleet of its parent, and `--fleet` refuses.
 
 ## A Recruit With No Kinship
 

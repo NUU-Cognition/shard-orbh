@@ -2,6 +2,7 @@
 description: "Spawn a session with a relation to the caller (child, sibling, or independent), read its origin, and collect or coordinate it"
 orb:
   - "@v1/nuucognition/session/df2c23ae-f402-4485-b1a3-bf5005470d4e#flint/nuu-orbh"
+  - "@v1/nuucognition/session/f54cbeaf-759f-457c-870b-56a50ce46df9#flint/nuu-orbh"
 orbh-fleet: kinship-1020
 ---
 
@@ -11,7 +12,7 @@ Run `flint shard start orbh` if you haven't already.
 
 # Skill: Spawn Session
 
-Start a new session with a relation to the caller: a child that owes you its result, a sibling, or an independent peer. Use it to give one task to a new session. To start a session that acts as a wisp, use [[dev-sk-foh-embody_wisp]].
+Start a new session with a relation to the caller: a child that owes you its result, a sibling, or an independent peer. Use it to give one task to a new session. A session of `spawn session` is in no wisp. For a new wisp with its one session, use [[dev-sk-foh-spawn_wisp]]. To give a session that exists a wisp, use [[dev-sk-foh-gain_wisp]].
 
 # Input
 

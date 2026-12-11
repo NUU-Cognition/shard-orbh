@@ -1,7 +1,8 @@
 ---
-description: "Spawn a wisp with a purpose and a relation (child, sibling, successor, or independent), start its first sub-session, and check its origin"
+description: "Spawn a wisp with a purpose and a relation (child, sibling, successor, or independent), start its one session, and check its origin"
 orb:
   - "@v1/nuucognition/session/df2c23ae-f402-4485-b1a3-bf5005470d4e#flint/nuu-orbh"
+  - "@v1/nuucognition/session/f54cbeaf-759f-457c-870b-56a50ce46df9#flint/nuu-orbh"
 orbh-fleet: kinship-1020
 ---
 
@@ -11,12 +12,12 @@ Run `flint shard start orbh` if you haven't already.
 
 # Skill: Spawn Wisp
 
-Make a new wisp with its own purpose, and start its first sub-session. Use it for a new identity that outlives one session: a long piece of work with its own memory. To give a session that exists a wisp, use [[dev-sk-foh-gain_wisp]].
+Make a new wisp with its own purpose, and start its one session. A wisp has one session for its whole life. Use it for a long piece of work that needs its own name, its own purpose, and its own memory. To give a session that exists a wisp, use [[dev-sk-foh-gain_wisp]].
 
 # Input
 
-- The target (`runtime/profile`) of the first sub-session, and the purpose, in one line
-- (Optional) `--prompt "<first prompt>"`: the task of the first sub-session
+- The target (`runtime/profile`) of the session of the wisp, and the purpose, in one line
+- (Optional) `--prompt "<first prompt>"`: the first task of the session of the wisp
 - The relation: `--child` (the default), `--sibling`, `--successor <wisp>`, or `--independent`
 - (Optional) `--headless` (the default is `--interactive`), `--account <name>`, `--model <model>`
 
@@ -37,24 +38,26 @@ Make a new wisp with its own purpose, and start its first sub-session. Use it fo
 
    ```
    spawned: wisp Fabled Wintry Anklet (bdf87e94-…)
+   alias: fabled-wintry-anklet
+   purpose: <purpose>
    relation: child (rite spawn)
    parents: session 647fed45
    memory: <orbRoot>/spaces/flint/spools/bdf87e94-…/scratch/memory
-   first sub-session: 346b0343-… · headless · embody
+   session: 346b0343-… · headless · embody
    ```
 
    With the default `--interactive`, it also has `next: flint orbh attach <id>`. Give that command to the person, or put it in your result.
-4. **When the first launch fails,** the wisp stays, and the verb exits 1. Run the next command that it prints: `flint orbh spawn session <target> "<prompt>" --as <alias>`. The first sub-session joins the wisp before its first run, also in the interactive mode. When that join is refused, Orbh abandons the sub-session with no run.
+4. **When the session does not start,** the wisp stays with no session, and the verb exits 1. No verb gives that wisp a session later. End the wisp, and spawn a wisp again: `flint orbh wisp end "<reason>" --wisp <alias>`, then `flint orbh spawn wisp <target> "<purpose>"`. The verb prints these two commands. The session is bound to the wisp before its first run, also in the interactive mode.
 5. **Check.**
    - `flint orbh wisp show <alias>` shows the wisp, its purpose, and its memory folder. `--json` adds `kinOrigin`, `kinChildren`, and `kinRelated`.
-   - `flint orbh kin <alias>` shows its origin and its first sub-session.
-6. **A wisp runs no harness.** To give it more work later, start one more sub-session with [[dev-sk-foh-embody_wisp]].
+   - `flint orbh kin <alias>` shows its origin and its session.
+6. **A wisp has one session.** To give the wisp more work later, send the work to that session: a message ([[dev-knw-foh-coordination]]), or a share or a give ([[dev-knw-foh-placement]]). No verb starts a second session of a wisp.
 
 # Output
 
 - A new wisp (a fresh UUID, a fresh alias, and the purpose) with its origin (`wisp.kinOrigin`, rite `spawn`)
 - The parent side on each kinship parent, and on the anchor
-- Its first sub-session: `wispId` = the new wisp before its first run (so the run has `ORBH_WISP_MEMORY_DIR`), the origin `embody`/`child` with parents [the new wisp], and the purpose as its title. Its first prompt names the wisp and its parent, gives the purpose and the memory folder, and then gives the `--prompt` text.
+- Its one session: bound to the new wisp before its first run (so the run has `ORBH_WISP_MEMORY_DIR`), with the origin `embody`/`child` and the parents [the new wisp]. Its description is "The session of the wisp <Name>.". Its first prompt names the wisp and its parent, gives the purpose and the memory folder, and then gives the `--prompt` text.
 - A successor gets a fresh alias. It gets no numeral name.
 
 See [[dev-knw-foh-kinship]] § Spawn a Wisp and § The Two Rules.
